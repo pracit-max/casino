@@ -1,0 +1,3151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEARTBREAKER'S BREECH</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=VT323&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+:root {
+  --neon-red: #ff0033;
+  --neon-blue: #00cfff;
+  --neon-pink: #ff006e;
+  --neon-yellow: #ffe600;
+  --dark-bg: #080608;
+  --metal: #2a2a2a;
+}
+
+body {
+  background: #000;
+  overflow: hidden;
+  font-family: 'Share Tech Mono', monospace;
+  cursor: crosshair;
+  user-select: none;
+}
+
+#canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* HUD */
+#hud {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Lives */
+#lives {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.life-tube {
+  width: 12px;
+  height: 64px;
+  border: 2px solid #ff0033aa;
+  border-radius: 6px;
+  position: relative;
+  background: #1a000a;
+  overflow: hidden;
+  transition: all 0.3s;
+}
+.life-tube::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(180deg, #ff6688, #ff0033, #cc0022);
+  border-radius: 3px;
+  box-shadow: 0 0 8px #ff003388, inset 0 0 6px #ffffff44;
+  transition: all 0.5s;
+}
+.life-tube.dead {
+  border-color: #330011;
+  opacity: 0.3;
+}
+.life-tube.dead::before {
+  background: #1a0008;
+  box-shadow: none;
+}
+.life-tube.dying {
+  animation: tubeDie 0.6s ease-out forwards;
+}
+@keyframes tubeDie {
+  0%{filter:brightness(3);} 30%{filter:brightness(0.5);} 60%{filter:brightness(2);} 100%{filter:brightness(0.3);opacity:0.3;}
+}
+
+#lives-label {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px;
+  color: #ff003399;
+  letter-spacing: 3px;
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Timer */
+#timer-display {
+  position: absolute;
+  top: 24px;
+  right: 32px;
+  font-family: 'Orbitron', monospace;
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--neon-red);
+  text-shadow: 0 0 10px #ff0033, 0 0 20px #ff003366;
+  letter-spacing: 2px;
+}
+#timer-display.urgent {
+  animation: timerPulse 0.5s infinite;
+  color: #ff6600;
+  text-shadow: 0 0 10px #ff6600, 0 0 30px #ff660088;
+}
+@keyframes timerPulse {
+  0%,100%{opacity:1;} 50%{opacity:0.4;}
+}
+
+/* Chip info */
+#chip-info {
+  position: absolute;
+  top: 24px;
+  left: 32px;
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: #ff006eaa;
+  text-shadow: 0 0 6px #ff006e66;
+  line-height: 1.4;
+}
+
+#skull-ledger {
+  position: absolute;
+  top: 92px;
+  left: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Orbitron', monospace;
+  color: #f4f4ff;
+  letter-spacing: 2px;
+  text-shadow: 0 0 8px #00cfff88;
+}
+.skull-icon {
+  width: 34px;
+  height: 38px;
+  position: relative;
+  transform-style: preserve-3d;
+  animation: skullDrift 2.4s ease-in-out infinite;
+}
+.skull-icon::before {
+  content: '';
+  position: absolute;
+  inset: 3px 5px 9px;
+  border-radius: 48% 48% 42% 42%;
+  background:
+    radial-gradient(circle at 35% 42%, #050308 0 13%, transparent 14%),
+    radial-gradient(circle at 65% 42%, #050308 0 13%, transparent 14%),
+    linear-gradient(135deg, #f5f7ff, #7f8ba1 52%, #252b3d);
+  box-shadow: inset -6px -8px 12px #050308aa, 0 0 14px #00cfff99;
+}
+.skull-icon::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3px;
+  height: 12px;
+  border-radius: 2px 2px 5px 5px;
+  background: repeating-linear-gradient(90deg, #dfe9ff 0 4px, #394258 4px 6px);
+  box-shadow: inset 0 -5px 7px #05030899;
+}
+@keyframes skullDrift {
+  0%,100%{transform: rotateY(-18deg) translateY(0);}
+  50%{transform: rotateY(22deg) translateY(-3px);}
+}
+
+/* Shotgun silhouette */
+#gun-silhouette {
+  position: absolute;
+  bottom: 24px;
+  right: 32px;
+  opacity: 0.7;
+  transition: transform 0.5s;
+}
+#gun-silhouette svg {
+  filter: drop-shadow(0 0 6px #ff003399);
+}
+#gun-silhouette.spinning {
+  animation: gunSpin 1s ease-in-out;
+}
+@keyframes gunSpin {
+  0%{transform:rotate(0deg);} 50%{transform:rotate(720deg) scale(1.3);} 100%{transform:rotate(720deg);}
+}
+
+/* Objects inventory */
+#objects-bar {
+  position: absolute;
+  bottom: 24px;
+  left: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: min(700px, calc(100vw - 190px));
+  pointer-events: all;
+}
+.obj-slot {
+  width: 52px;
+  height: 52px;
+  border: 1px solid #333;
+  background: #0a0a0aee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  position: relative;
+  border-radius: 4px;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+.obj-slot.active {
+  border-color: var(--neon-blue);
+  box-shadow: 0 0 12px #00cfff66, inset 0 0 8px #00cfff22;
+  transform: translateY(-6px) scale(1.08);
+}
+.obj-slot.active::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 1px solid #00cfff88;
+  border-radius: 6px;
+  animation: itemLockPulse 1.1s infinite;
+}
+@keyframes itemLockPulse {
+  0%,100%{opacity:0.35;box-shadow:0 0 8px #00cfff44;}
+  50%{opacity:1;box-shadow:0 0 18px #00cfffaa;}
+}
+.obj-slot.empty {
+  opacity: 0.3;
+}
+.obj-count {
+  position: absolute;
+  bottom: 3px;
+  right: 5px;
+  font-size: 10px;
+  color: #aaa;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+/* Chamber display */
+#chamber-display {
+  position: absolute;
+  bottom: 90px;
+  right: 32px;
+  display: flex;
+  gap: 6px;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.chamber-slot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid #333;
+  background: #111;
+  transition: all 0.4s;
+}
+.chamber-slot.live {
+  background: radial-gradient(circle, #ff4444, #cc0000);
+  border-color: #ff0033;
+  box-shadow: 0 0 6px #ff003388;
+}
+.chamber-slot.blank {
+  background: radial-gradient(circle, #44aaff, #0055cc);
+  border-color: #00cfff;
+  box-shadow: 0 0 6px #00cfff88;
+}
+.chamber-slot.spent {
+  background: #1a1a1a;
+  border-color: #222;
+  opacity: 0.4;
+}
+
+/* Action buttons */
+#action-panel {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 20px;
+  pointer-events: all;
+}
+
+.action-btn {
+  padding: 14px 28px;
+  font-family: 'Orbitron', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  border: 2px solid;
+  background: transparent;
+  cursor: pointer;
+  text-transform: uppercase;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+.action-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s;
+  z-index: -1;
+}
+.action-btn:hover::before {
+  transform: scaleX(1);
+}
+.action-btn:active {
+  transform: scale(0.95);
+}
+
+#btn-self {
+  color: #ff6600;
+  border-color: #ff6600;
+}
+#btn-self::before { background: #ff660022; }
+#btn-self:hover {
+  color: #fff;
+  text-shadow: 0 0 8px #ff6600;
+  box-shadow: 0 0 20px #ff660066;
+}
+
+#btn-dealer {
+  color: var(--neon-red);
+  border-color: var(--neon-red);
+}
+#btn-dealer::before { background: #ff003322; }
+#btn-dealer:hover {
+  color: #fff;
+  text-shadow: 0 0 8px var(--neon-red);
+  box-shadow: 0 0 20px #ff003366;
+}
+
+#btn-item {
+  color: var(--neon-blue);
+  border-color: var(--neon-blue);
+}
+#btn-item::before { background: #00cfff22; }
+#btn-item:hover {
+  color: #fff;
+  text-shadow: 0 0 8px var(--neon-blue);
+  box-shadow: 0 0 20px #00cfff66;
+}
+
+/* Round info */
+#round-info {
+  position: absolute;
+  top: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  font-family: 'Orbitron', monospace;
+}
+#round-label {
+  font-size: 10px;
+  color: #ff006e88;
+  letter-spacing: 4px;
+}
+#round-num {
+  font-size: 42px;
+  font-weight: 900;
+  color: #ff006e;
+  text-shadow: 0 0 15px #ff006e88;
+  line-height: 1;
+}
+
+/* Overlay effects */
+#flash-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0;
+}
+#flash-overlay.flash-white {
+  background: #ffffff;
+  animation: flashAnim 0.3s ease-out forwards;
+}
+#flash-overlay.flash-red {
+  background: radial-gradient(ellipse at center, #ff003344 0%, #ff000000 60%);
+  animation: flashAnimRed 0.8s ease-out forwards;
+}
+@keyframes flashAnim {
+  0%{opacity:0.9;} 100%{opacity:0;}
+}
+@keyframes flashAnimRed {
+  0%{opacity:1;} 100%{opacity:0;}
+}
+
+/* Screen shake */
+@keyframes screenShake {
+  0%{transform:translate(0,0);}
+  10%{transform:translate(-8px,4px);}
+  20%{transform:translate(8px,-4px);}
+  30%{transform:translate(-6px,6px);}
+  40%{transform:translate(6px,-2px);}
+  50%{transform:translate(-4px,4px);}
+  60%{transform:translate(4px,-4px);}
+  70%{transform:translate(-2px,2px);}
+  80%{transform:translate(2px,-2px);}
+  100%{transform:translate(0,0);}
+}
+
+/* Scan lines */
+#scanlines {
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Vignette */
+#vignette {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.85) 100%);
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* Chromatic aberration */
+#chroma {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  opacity: 0;
+  background: rgba(255,0,50,0.03);
+  transition: opacity 0.1s;
+  mix-blend-mode: screen;
+}
+
+/* Message overlay */
+#message-box {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%,-50%) scale(0.8);
+  z-index: 100;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: all 0.3s;
+}
+#message-box.show {
+  opacity: 1;
+  transform: translate(-50%,-50%) scale(1);
+}
+#message-text {
+  font-family: 'Orbitron', monospace;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  text-shadow: 0 0 20px currentColor;
+}
+#message-sub {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  margin-top: 8px;
+  opacity: 0.8;
+}
+
+/* Game Over screen */
+#gameover-screen {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s;
+}
+#gameover-screen.show {
+  opacity: 1;
+  pointer-events: all;
+}
+#gameover-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 72px;
+  font-weight: 900;
+  color: var(--neon-red);
+  text-shadow: 0 0 30px #ff0033, 0 0 60px #ff003366;
+  letter-spacing: 8px;
+  animation: goFlicker 2s infinite;
+}
+@keyframes goFlicker {
+  0%,95%{opacity:1;} 96%{opacity:0.3;} 97%{opacity:1;} 98%{opacity:0.1;} 100%{opacity:1;}
+}
+#gameover-sub {
+  font-family: 'VT323', monospace;
+  font-size: 32px;
+  color: #ff006e;
+  margin-top: 16px;
+  letter-spacing: 6px;
+  opacity: 0.8;
+  text-shadow: 0 0 10px #ff006e;
+}
+#gameover-chip {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px;
+  color: #444;
+  margin-top: 48px;
+  letter-spacing: 2px;
+}
+#restart-btn {
+  margin-top: 48px;
+  padding: 16px 48px;
+  font-family: 'Orbitron', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: #fff;
+  background: transparent;
+  border: 2px solid var(--neon-red);
+  cursor: pointer;
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  transition: all 0.3s;
+  text-transform: uppercase;
+}
+#restart-btn:hover {
+  background: var(--neon-red);
+  box-shadow: 0 0 30px #ff003388;
+}
+.chamber-slot.unknown {
+  background: #222;
+  border-color: #444;
+  box-shadow: none;
+}
+/* Intro screen */
+#intro-screen {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 1s;
+}
+#intro-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+#intro-logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 52px;
+  font-weight: 900;
+  color: var(--neon-pink);
+  text-shadow: 0 0 20px #ff006e, 0 0 40px #ff006e66;
+  letter-spacing: 4px;
+  text-align: center;
+  line-height: 1.1;
+  animation: logoFlicker 3s infinite;
+}
+@keyframes logoFlicker {
+  0%,89%,91%,100%{opacity:1;text-shadow:0 0 20px #ff006e,0 0 40px #ff006e66;}
+  90%{opacity:0.2;text-shadow:none;}
+}
+#intro-sub {
+  font-family: 'VT323', monospace;
+  font-size: 24px;
+  color: #ff006e88;
+  letter-spacing: 8px;
+  margin-top: 8px;
+  text-align: center;
+}
+#intro-story {
+  max-width: 500px;
+  text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  color: #666;
+  line-height: 1.8;
+  margin-top: 40px;
+  letter-spacing: 1px;
+  border: 1px solid #222;
+  padding: 24px;
+}
+#intro-story em {
+  color: var(--neon-red);
+  font-style: normal;
+}
+#start-btn {
+  margin-top: 40px;
+  padding: 18px 60px;
+  font-family: 'Orbitron', monospace;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: var(--neon-pink);
+  background: transparent;
+  border: 2px solid var(--neon-pink);
+  cursor: pointer;
+  clip-path: polygon(16px 0%, 100% 0%, calc(100% - 16px) 100%, 0% 100%);
+  transition: all 0.3s;
+  text-transform: uppercase;
+  animation: btnPulse 2s infinite;
+}
+@keyframes btnPulse {
+  0%,100%{box-shadow:0 0 10px #ff006e44;} 50%{box-shadow:0 0 25px #ff006e88;}
+}
+#start-btn:hover {
+  background: #ff006e22;
+  box-shadow: 0 0 40px #ff006e88;
+  color: #fff;
+}
+#intro-hint {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: #333;
+  margin-top: 24px;
+  letter-spacing: 2px;
+}
+
+/* Dealer speech bubble */
+#dealer-speech {
+  position: absolute;
+  top: 30%;
+  right: 80px;
+  max-width: 200px;
+  background: #0a0a0a;
+  border: 1px solid #333;
+  padding: 12px 16px;
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  color: #ccc;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: all 0.3s;
+  pointer-events: none;
+  text-shadow: 0 0 4px currentColor;
+}
+#dealer-speech.show {
+  opacity: 1;
+  transform: scale(1);
+}
+#dealer-speech::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 20px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 8px solid #333;
+}
+
+/* Win round flash */
+#round-win {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 150;
+  pointer-events: none;
+  opacity: 0;
+}
+#round-win.show {
+  animation: roundWinAnim 2s ease-out forwards;
+}
+@keyframes roundWinAnim {
+  0%{opacity:0;} 20%{opacity:1;} 80%{opacity:1;} 100%{opacity:0;}
+}
+#round-win-text {
+  font-family: 'Orbitron', monospace;
+  font-size: 80px;
+  font-weight: 900;
+  color: var(--neon-blue);
+  text-shadow: 0 0 30px #00cfff, 0 0 60px #00cfff66;
+  letter-spacing: 6px;
+}
+
+/* Tunnel effect (game over transition) */
+#tunnel {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, #111 0%, #000 100%);
+  z-index: 180;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+#tunnel.show {
+  animation: tunnelAnim 2s ease-in forwards;
+}
+@keyframes tunnelAnim {
+  0%{opacity:0;transform:scale(0.1);}
+  30%{opacity:1;transform:scale(1);}
+  100%{opacity:1;transform:scale(100);}
+}
+.tunnel-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #ff003333;
+  animation: tunnelRing 1s linear infinite;
+}
+@keyframes tunnelRing {
+  0%{transform:scale(0);opacity:1;}
+  100%{transform:scale(3);opacity:0;}
+}
+
+/* Noise overlay */
+#noise {
+  position: fixed;
+  inset: 0;
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 8;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 256px;
+}
+
+/* Item effect message */
+#item-effect {
+  position: fixed;
+  bottom: 180px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  color: var(--neon-blue);
+  text-shadow: 0 0 10px #00cfff;
+  letter-spacing: 3px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 20;
+  transition: opacity 0.3s;
+}
+#item-effect.show {
+  opacity: 1;
+  animation: itemEffectAnim 2s ease-out forwards;
+}
+@keyframes itemEffectAnim {
+  0%{opacity:0;transform:translateX(-50%) translateY(10px);}
+  20%{opacity:1;transform:translateX(-50%) translateY(0);}
+  80%{opacity:1;}
+  100%{opacity:0;transform:translateX(-50%) translateY(-20px);}
+}
+
+#power-screen {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(520px, calc(100vw - 32px));
+  min-height: 250px;
+  transform: translate(-50%, -50%) scale(.92);
+  border: 2px solid #00cfffaa;
+  border-radius: 6px;
+  background:
+    linear-gradient(rgba(0,207,255,.07) 50%, rgba(0,0,0,.2) 50%),
+    radial-gradient(circle at 50% 40%, #112035 0%, #050508 62%, #010102 100%);
+  background-size: 100% 6px, 100% 100%;
+  box-shadow: 0 0 24px #00cfff77, inset 0 0 30px #000;
+  color: #dffbff;
+  font-family: 'VT323', monospace;
+  text-align: center;
+  padding: 24px 22px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 31;
+}
+#power-screen.show {
+  animation: powerScreenIn 2.4s ease-out forwards;
+}
+#power-screen::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1px solid #ffffff18;
+  pointer-events: none;
+}
+#power-icon {
+  font-size: 48px;
+  line-height: 1;
+  margin-bottom: 8px;
+  text-shadow: 0 0 14px currentColor;
+}
+#power-title {
+  color: #00cfff;
+  font-size: 28px;
+  letter-spacing: 4px;
+  text-shadow: 0 0 12px #00cfff;
+}
+#power-main {
+  margin-top: 12px;
+  color: #fff;
+  font-size: 54px;
+  line-height: 1;
+  letter-spacing: 4px;
+  text-shadow: 0 0 16px #fff;
+}
+#power-sub {
+  margin-top: 12px;
+  color: #ff9fcb;
+  font-size: 24px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 10px #ff006e;
+}
+@keyframes powerScreenIn {
+  0%{opacity:0;transform:translate(-50%, -50%) scale(.88) skewX(4deg);filter:brightness(2);}
+  10%{opacity:1;transform:translate(-50%, -50%) scale(1.02) skewX(-2deg);}
+  18%{transform:translate(-50%, -50%) scale(1) skewX(0);}
+  78%{opacity:1;}
+  100%{opacity:0;transform:translate(-50%, -54%) scale(.98);filter:brightness(.7);}
+}
+body.power-burst #canvas {
+  filter: saturate(1.6) contrast(1.15);
+}
+
+/* Turn indicator */
+#turn-indicator {
+  position: absolute;
+  top: 170px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  letter-spacing: 4px;
+}
+
+/* V2 HUD */
+#dealer-core {
+  position: absolute;
+  top: 24px;
+  right: 160px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-family: 'Orbitron', monospace;
+  color: #ff006eaa;
+  letter-spacing: 3px;
+}
+.dealer-tube {
+  width: 42px;
+  height: 10px;
+  border: 1px solid #ff006eaa;
+  background: #160015;
+  box-shadow: inset 0 0 8px #000;
+}
+.dealer-tube::before {
+  content: '';
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff006e, #00cfff);
+  box-shadow: 0 0 10px #ff006e;
+}
+.dealer-tube.dead::before { background: #111; box-shadow: none; }
+#dealer-core.critical { animation: dealerCoreGlitch .28s steps(2) infinite; }
+@keyframes dealerCoreGlitch {
+  0%,100%{transform:translateX(0);} 50%{transform:translateX(3px);filter:hue-rotate(100deg);}
+}
+
+#house-ai {
+  position: absolute;
+  left: 32px;
+  top: 140px;
+  width: 300px;
+  min-height: 86px;
+  padding: 12px 14px;
+  background: #050508dd;
+  border: 1px solid #00cfff66;
+  box-shadow: 0 0 18px #00cfff22, inset 0 0 18px #000;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  color: #9defff;
+  line-height: 1.45;
+  text-shadow: 0 0 6px #00cfff88;
+}
+#house-ai::before {
+  content: 'HOUSE_AI';
+  display: block;
+  margin-bottom: 6px;
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #ff006e;
+}
+#house-ai.danger { border-color: #ff0033; color: #ff9bad; text-shadow: 0 0 8px #ff0033; }
+#house-ai.win { border-color: #00cfff; color: #d9fbff; }
+#house-ai.glitch, #house-ai.lowtime { animation: narratorGlitch .2s steps(2) infinite; }
+@keyframes narratorGlitch {
+  0%,100%{transform:translate(0,0);} 50%{transform:translate(-2px,1px);}
+}
+
+#action-log {
+  position: absolute;
+  right: 32px;
+  top: 140px;
+  width: 260px;
+  max-height: 150px;
+  overflow: hidden;
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: #776c7f;
+  text-align: right;
+}
+.log-line { margin-bottom: 4px; color: #9c8da5; }
+.log-line.hot { color: #ff006e; text-shadow: 0 0 8px #ff006e; }
+
+#control-strip {
+  position: absolute;
+  top: 92px;
+  right: 32px;
+  display: flex;
+  gap: 8px;
+  pointer-events: all;
+}
+.hud-btn {
+  border: 1px solid #333;
+  background: #050508dd;
+  color: #00cfff;
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  padding: 7px 9px;
+  cursor: pointer;
+}
+.hud-btn:hover { border-color: #00cfff; box-shadow: 0 0 10px #00cfff55; }
+
+#fps-counter {
+  position: absolute;
+  right: 32px;
+  top: 104px;
+  transform: translateY(34px);
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: #444;
+  display: none;
+}
+#fps-counter.show { display: block; }
+
+#pause-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: none;
+  place-items: center;
+  background: #000c;
+  pointer-events: all;
+}
+#pause-menu.show { display: grid; }
+#pause-menu .panel {
+  border: 1px solid #ff006e;
+  background: #050308;
+  padding: 30px;
+  min-width: 280px;
+  text-align: center;
+  box-shadow: 0 0 30px #ff006e55;
+}
+#pause-menu h2 {
+  font-family: 'Orbitron', monospace;
+  color: #ff006e;
+  letter-spacing: 4px;
+  margin-bottom: 18px;
+}
+
+.obj-slot {
+  pointer-events: all;
+}
+.obj-slot[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  bottom: 62px;
+  width: 190px;
+  background: #050508f2;
+  color: #d9fbff;
+  border: 1px solid #00cfff66;
+  padding: 8px;
+  font-size: 11px;
+  z-index: 30;
+  text-shadow: none;
+}
+
+body.performance #noise,
+body.performance #chroma {
+  display: none;
+}
+
+body.hud-glitch #hud { animation: screenShake .18s linear 5; }
+body.blackout #canvas { filter: brightness(.18) saturate(.6); }
+
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<!-- Overlays -->
+<div id="scanlines"></div>
+<div id="vignette"></div>
+<div id="chroma"></div>
+<div id="noise"></div>
+<div id="flash-overlay"></div>
+
+<!-- Tunnel game over effect -->
+<div id="tunnel">
+  <div class="tunnel-ring" style="width:100px;height:100px;animation-delay:0s;"></div>
+  <div class="tunnel-ring" style="width:200px;height:200px;animation-delay:0.2s;"></div>
+  <div class="tunnel-ring" style="width:300px;height:300px;animation-delay:0.4s;"></div>
+  <div class="tunnel-ring" style="width:400px;height:400px;animation-delay:0.6s;"></div>
+  <div class="tunnel-ring" style="width:500px;height:500px;animation-delay:0.8s;"></div>
+</div>
+
+<!-- Round Win -->
+<div id="round-win"><div id="round-win-text">SURVIVED</div></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="lives">
+    <div class="life-tube" id="life-0"></div>
+    <div class="life-tube" id="life-1"></div>
+    <div class="life-tube" id="life-2"></div>
+    <div id="lives-label">VITAL FLUX</div>
+  </div>
+
+  <div id="timer-display">∞:∞∞</div>
+  <div id="chip-info">CHIP_DEUDOR.exe<br><span style="color:#ff003388;font-size:16px;">CORAZÓN: BOMBA ACTIVA</span></div>
+
+  <div id="skull-ledger"><span class="skull-icon" aria-hidden="true"></span><span id="skull-count">x03</span></div>
+
+  <div id="round-info">
+    <div id="round-label">RONDA</div>
+    <div id="round-num">01</div>
+  </div>
+
+  <div id="turn-indicator"></div>
+
+  <div id="dealer-core">
+    <span>DEALER CORE</span>
+    <div class="dealer-tube" id="dealer-life-0"></div>
+    <div class="dealer-tube" id="dealer-life-1"></div>
+    <div class="dealer-tube" id="dealer-life-2"></div>
+  </div>
+
+  <div id="house-ai">Inicializando deuda emocional...</div>
+  <div id="action-log"></div>
+  <div id="control-strip">
+    <button class="hud-btn" id="btn-pause">PAUSA</button>
+    <button class="hud-btn" id="btn-mute">MUTE</button>
+    <button class="hud-btn" id="btn-performance">LOW</button>
+    <button class="hud-btn" id="btn-restart">RESET</button>
+    <button class="hud-btn" id="btn-fps">FPS</button>
+  </div>
+  <div id="fps-counter">FPS --</div>
+
+  <div id="objects-bar">
+    <div class="obj-slot active" id="obj-0">💊<span class="obj-count">2</span></div>
+    <div class="obj-slot" id="obj-1">🔌<span class="obj-count">1</span></div>
+    <div class="obj-slot" id="obj-2">🪞<span class="obj-count">1</span></div>
+  </div>
+
+  <div id="chamber-display"></div>
+
+  <div id="gun-silhouette">
+    <svg width="80" height="40" viewBox="0 0 80 40" fill="none">
+      <path d="M5 20 L55 20 L55 28 L65 28 L65 22 L70 22 L70 18 L65 18 L65 12 L55 12 L55 20" stroke="#ff003399" stroke-width="2" fill="none"/>
+      <rect x="55" y="24" width="20" height="8" rx="2" stroke="#ff003399" stroke-width="1.5" fill="none"/>
+      <rect x="0" y="17" width="10" height="6" rx="1" stroke="#ff003399" stroke-width="1.5" fill="none"/>
+      <circle cx="30" cy="20" r="4" stroke="#ff003344" stroke-width="1" fill="none"/>
+    </svg>
+  </div>
+
+  <div id="action-panel">
+    <button class="action-btn" id="btn-self">▼ SELF</button>
+    <button class="action-btn" id="btn-item">◈ ITEM</button>
+    <button class="action-btn" id="btn-dealer">▲ DEALER</button>
+  </div>
+
+  <div id="dealer-speech"></div>
+  <div id="item-effect"></div>
+  <div id="power-screen">
+    <div id="power-icon">◆</div>
+    <div id="power-title">ITEM</div>
+    <div id="power-main">ACTIVO</div>
+    <div id="power-sub">LA CASA OBSERVA</div>
+  </div>
+  <div id="message-box">
+    <div id="message-text"></div>
+    <div id="message-sub"></div>
+  </div>
+</div>
+
+<div id="pause-menu">
+  <div class="panel">
+    <h2>PROTOCOLO PAUSADO</h2>
+    <button class="hud-btn" id="btn-resume">CONTINUAR</button>
+    <button class="hud-btn" onclick="restartProtocol()">REINICIAR</button>
+  </div>
+</div>
+
+<!-- Game Over -->
+<div id="gameover-screen">
+  <div id="gameover-title">GAME OVER</div>
+  <div id="gameover-sub">FAILED TO BREATHE</div>
+  <div id="gameover-chip">// CHIP_DEUDOR.exe ha dejado de responder //</div>
+  <button id="restart-btn" onclick="restartProtocol()">REINICIAR PROTOCOLO</button>
+</div>
+
+<!-- Intro -->
+<div id="intro-screen">
+  <div id="intro-logo">HEARTBREAKER'S<br>BREECH</div>
+  <div id="intro-sub">◈ UNDERGROUND CLUB ∞ 1987 ◈</div>
+  <div id="intro-story">
+    Tu nombre es <em>CHIP</em>. Debes 40,000 créditos al casino subterráneo <em>THE BREECH</em>.<br><br>
+    Ellos te quitaron tu corazón y lo reemplazaron con una deuda que late demasiado fuerte.<br><br>
+    La única forma de salir es ganar rondas contra el crupier biomecánico.<br><br>
+    Bienvenido al juego más peligroso del siglo.
+  </div>
+  <button id="start-btn">SENTARSE A LA MESA</button>
+  <div id="intro-hint">[ CLICK PARA DISPARAR ]</div>
+</div>
+
+<script>
+// =============================================
+// THREE.JS SCENE - HEARTBREAKER'S BREECH
+// =============================================
+
+// Load Three.js from CDN
+const script = document.createElement('script');
+script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+script.onload = () => initGame();
+document.head.appendChild(script);
+
+// =============================================
+// GAME STATE
+// =============================================
+
+const ECONOMY = {
+  skullsKey: 'hb_skulls',
+  paidKey: 'hb_paid_shotgun',
+  initialSkulls: 3,
+};
+
+function ensureSkulls() {
+  if (localStorage.getItem(ECONOMY.skullsKey) === null) {
+    localStorage.setItem(ECONOMY.skullsKey, String(ECONOMY.initialSkulls));
+  }
+}
+
+function getSkulls() {
+  ensureSkulls();
+  return Math.max(0, parseInt(localStorage.getItem(ECONOMY.skullsKey) || '0', 10));
+}
+
+function setSkulls(value) {
+  localStorage.setItem(ECONOMY.skullsKey, String(Math.max(0, value)));
+  updateSkullUI();
+}
+
+function consumeSkull(modeKey) {
+  ensureSkulls();
+  if (sessionStorage.getItem(modeKey) === '1') {
+    sessionStorage.removeItem(modeKey);
+    updateSkullUI();
+    return true;
+  }
+  const skulls = getSkulls();
+  if (skulls <= 0) return false;
+  setSkulls(skulls - 1);
+  return true;
+}
+
+const GS = {
+  lives: 3,
+  round: 1,
+  playerTimer: 90,
+  timerInterval: null,
+  chambers: [],        // 'live' | 'blank' | 'spent'
+  currentChamber: 0,
+  dealerHP: 3,
+  playerTurn: true,
+  busy: false,
+  round_win_count: 0,
+  objects: {
+    defibrillator: 2,  // Revive one spent blank as extra life
+    jumper: 1,         // Skip dealer's turn
+    mirror: 1,         // Peek next chamber
+    adrenaline: 1,
+    emp: 1,
+    scanner: 1,
+    bloodContract: 1,
+    cursedCards: 1,
+    ghostCharge: 1,
+    cigarette: 1,
+  },
+  selectedObj: 0,
+  knownNext: null,     // For mirror item
+  paid: false,
+  started: false,
+  paused: false,
+  muted: false,
+  performance: false,
+  showFPS: false,
+  skipDealerTurn: false,
+  chamberReloadPending: false,
+  roundTransitioning: false,
+  nextDamageMultiplier: 1,
+  doubleOrNothing: false,
+  dealerMalfunction: false,
+  debtCollectorTicks: 0,
+  difficulty: 'normal',
+  streak: 0,
+  stats: {
+    rounds: 0,
+    liveShots: 0,
+    blanks: 0,
+    itemsUsed: 0,
+    wins: 0,
+    losses: 0,
+  },
+  lastHud: {},
+  fps: { frames: 0, last: 0, value: 0 },
+  };
+
+const DEALER_LINES_WIN = [
+  "JEJEJE... SUERTE MALDITA",
+  "EL AZAR ME ODIA HOY",
+  "¡INTERESANTE, CHIP!",
+  "...NO ESPERABA ESO",
+  "SIGUES VIVO. POR AHORA.",
+];
+const DEALER_LINES_LOSE = [
+  "JAJAJA! PREDECIBLE.",
+  "¿ESO ES TODO, CHIP?",
+  "BOOM. COMO SIEMPRE.",
+  "ADIOS, CORAZÓN.",
+  "GAME OVER, DEUDOR.",
+];
+const DEALER_LINES_BLANK = [
+  "CLICK. QUÉ LÁSTIMA.",
+  "¡VACÍO! SUERTE IDIOTA.",
+  "HMM. AÚN RESPIRAS.",
+  "FOGUEO. ESTA VEZ.",
+  "...CURIOSO.",
+];
+
+// =============================================
+// THREE.JS SCENE
+// =============================================
+
+let renderer, scene, camera;
+let shotgun, cylinder, barrelGroup;
+let tableGroup, roomGroup;
+let dealerGroup, dealerHead, dealerBody;
+let neonLights = [];
+let particleSystems = [];
+let animMixer = null;
+let clock;
+let frameCount = 0;
+let shotgunAnim = { recoil: 0, spin: 0, tilt: 0 };
+let dealerAnim = { laugh: 0, hit: 0, lean: 0 };
+let cameraShake = { x: 0, y: 0, t: 0 };
+let smokeParticles = [];
+let brassParticles = [];
+let neonFlicker = [];
+let baseCameraPos = null;
+let sharedFX = {};
+let neonFlickerClock = 0;
+let uiClock = 0;
+
+const ITEM_DEFS = [
+  ['defibrillator', 'DEFIB', '💊', 'Recupera 1 vida si no estas al maximo.'],
+  ['jumper', 'CORTO', '🔌', 'Salta el proximo turno del crupier.'],
+  ['mirror', 'ESPEJO', '🪞', 'Revela la proxima recamara durante 2s.'],
+  ['adrenaline', 'ADRENALINA', '💉', 'Calma el pulso y estabiliza la mano.'],
+  ['emp', 'EMP', '⚡', 'Bloquea una decision del crupier.'],
+  ['scanner', 'ESCANER', '📡', 'Muestra probabilidad aproximada, nunca certeza.'],
+  ['bloodContract', 'CONTRATO', '🩸', 'Pierdes 1 vida y puedes ganar 2 calaveras.'],
+  ['cursedCards', 'NAIPES', '🃏', 'Efecto aleatorio de casino maldito.'],
+  ['ghostCharge', 'FANTASMA', '👻', 'Duplica el proximo daño real al crupier.'],
+  ['cigarette', 'CIGARRO', '🚬', 'Reduce shake y da una pista incierta.'],
+];
+
+const NARRATOR_LINES = {
+  neutral: ['La casa detecta movimiento en la deuda.', 'El crupier recalcula tu muerte.', 'Probabilidad alterada. El azar no perdona.'],
+  danger: ['La casa detecta miedo en tu pulso.', 'La recamara canta rojo.', 'Tu corazon hace ruido de maquina vieja.'],
+  win: ['El casino parpadea. Sigues respirando.', 'La deuda retrocede un paso.', 'El crupier pierde aceite y orgullo.'],
+  glitch: ['S-S-SISTEMA CORRUPTO.', 'La señal huele a sangre neon.', 'El azar acaba de mentir.'],
+  lowtime: ['El corazon bomba entra en protocolo terminal.', 'Menos de treinta segundos. La casa sonrie.', 'Respira rapido, deudor.'],
+};
+
+function initGame() {
+  const canvas = document.getElementById('canvas');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.8;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0a0005, 0.12);
+  scene.background = new THREE.Color(0x050308);
+
+  camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.01, 100);
+  camera.position.set(0, 1.4, 1.8);
+  baseCameraPos = camera.position.clone();
+  camera.lookAt(0, 1.0, 0);
+
+  clock = new THREE.Clock();
+
+  buildScene();
+  buildShotgun();
+  buildDealer();
+  buildNeonSigns();
+  setupLights();
+  setupSharedFX();
+
+  window.addEventListener('resize', onResize);
+  renderer.setAnimationLoop(animate);
+
+  ensureSkulls();
+  updateSkullUI();
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('btn-self').addEventListener('click', () => playerAction('self'));
+  document.getElementById('btn-dealer').addEventListener('click', () => playerAction('dealer'));
+  document.getElementById('btn-item').addEventListener('click', () => playerAction('item'));
+  document.getElementById('btn-pause').addEventListener('click', togglePause);
+  document.getElementById('btn-resume').addEventListener('click', togglePause);
+  document.getElementById('btn-mute').addEventListener('click', toggleMute);
+  document.getElementById('btn-performance').addEventListener('click', togglePerformance);
+  document.getElementById('btn-restart').addEventListener('click', restartProtocol);
+  document.getElementById('btn-fps').addEventListener('click', toggleFPS);
+  document.querySelectorAll('.obj-slot').forEach((slot, index) => {
+    slot.addEventListener('click', () => selectObject(index));
+  });
+  window.addEventListener('wheel', (e) => {
+    const total = (typeof ITEM_DEFS !== 'undefined' ? ITEM_DEFS.length : 3);
+    if (e.deltaY > 0) GS.selectedObj = (GS.selectedObj + 1) % total;
+    else GS.selectedObj = (GS.selectedObj + total - 1) % total;
+    GS.lastHud.objects = '';
+    updateObjUI();
+  });
+}
+
+// =============================================
+// SCENE BUILDING
+// =============================================
+
+function buildScene() {
+  // Floor - wet concrete with puddles
+  const floorGeo = new THREE.PlaneGeometry(12, 12);
+  const floorMat = new THREE.MeshStandardMaterial({
+    color: 0x0a0a0e,
+    roughness: 0.1,
+    metalness: 0.9,
+    envMapIntensity: 1.5,
+  });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // Walls
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x080510, roughness: 0.9, metalness: 0.1 });
+  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), wallMat);
+  backWall.position.set(0, 3, -5);
+  scene.add(backWall);
+
+  const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), wallMat);
+  leftWall.position.set(-5, 3, 0);
+  leftWall.rotation.y = Math.PI / 2;
+  scene.add(leftWall);
+
+  const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), wallMat);
+  rightWall.position.set(5, 3, 0);
+  rightWall.rotation.y = -Math.PI / 2;
+  scene.add(rightWall);
+
+  // Ceiling
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0x050308, roughness: 1 });
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), ceilMat);
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.y = 4;
+  scene.add(ceil);
+
+  // TABLE - metal surface
+  const tableTop = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 0.06, 1.1),
+    new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.2, metalness: 0.95, envMapIntensity: 2 })
+  );
+  tableTop.position.set(0, 0.92, 0.4);
+  tableTop.castShadow = true;
+  tableTop.receiveShadow = true;
+  scene.add(tableTop);
+
+  // Table legs
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.3, metalness: 0.8 });
+  const legGeo = new THREE.BoxGeometry(0.06, 0.95, 0.06);
+  [[-0.82, -0.45], [-0.82, 0.45], [0.82, -0.45], [0.82, 0.45]].forEach(([x, z]) => {
+    const leg = new THREE.Mesh(legGeo, legMat);
+    leg.position.set(x, 0.47, z + 0.4);
+    scene.add(leg);
+  });
+
+  // Oil puddle on floor (reflective circle)
+  const puddle = new THREE.Mesh(
+    new THREE.CircleGeometry(1.2, 32),
+    new THREE.MeshStandardMaterial({ color: 0x050310, roughness: 0, metalness: 1, envMapIntensity: 3 })
+  );
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.position.set(-1.5, 0.001, 0.5);
+  scene.add(puddle);
+
+  // Pachinko machine in back
+  const pachMat = new THREE.MeshStandardMaterial({ color: 0x1a0520, roughness: 0.4, metalness: 0.6 });
+  const pachBody = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 0.2), pachMat);
+  pachBody.position.set(-3.5, 1.2, -4.5);
+  scene.add(pachBody);
+
+  const pachScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.5, 0.8),
+    new THREE.MeshBasicMaterial({ color: 0x220044 })
+  );
+  pachScreen.position.set(-3.5, 1.3, -4.4);
+  scene.add(pachScreen);
+
+  // Bar stools in background
+  for (let i = -1; i <= 1; i++) {
+    const stool = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.15, 0.8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5, metalness: 0.7 })
+    );
+    stool.position.set(i * 1.2, 0.4, -4.5);
+    scene.add(stool);
+  }
+
+  // Broken mirror behind dealer
+  const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x222244, roughness: 0, metalness: 1, envMapIntensity: 5 });
+  for (let i = 0; i < 8; i++) {
+    const shard = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.15 + Math.random() * 0.3, 0.15 + Math.random() * 0.3),
+      mirrorMat
+    );
+    shard.position.set(-1.8 + Math.random() * 0.8, 1.2 + Math.random() * 0.8, -4.8);
+    shard.rotation.z = Math.random() * 0.5 - 0.25;
+    shard.rotation.y = 0.1 + Math.random() * 0.1;
+    scene.add(shard);
+  }
+}
+
+function buildShotgun() {
+  barrelGroup = new THREE.Group();
+
+  // Barrel
+  const barrelGeo = new THREE.CylinderGeometry(0.025, 0.028, 0.55, 16);
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 0.4, metalness: 0.95 });
+  const barrel = new THREE.Mesh(barrelGeo, metalMat);
+  barrel.rotation.z = Math.PI / 2;
+  barrel.position.set(-0.3, 0, 0);
+  barrelGroup.add(barrel);
+
+  // Barrel end
+  const barrelEnd = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.028, 0.022, 0.04, 16),
+    new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6, metalness: 0.9 })
+  );
+  barrelEnd.rotation.z = Math.PI / 2;
+  barrelEnd.position.set(-0.575, 0, 0);
+  barrelGroup.add(barrelEnd);
+
+  // Receiver / body
+  const receiverMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.5, metalness: 0.9 });
+  const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.065, 0.05), receiverMat);
+  receiver.position.set(0.1, 0, 0);
+  barrelGroup.add(receiver);
+
+  // Rotary cylinder - THE STAR
+  const cylinderGroup = new THREE.Group();
+  cylinderGroup.position.set(0.05, 0, 0);
+
+  const cylBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.055, 0.05, 20),
+    new THREE.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.3, metalness: 0.98 })
+  );
+  cylBody.rotation.x = Math.PI / 2;
+  cylinderGroup.add(cylBody);
+
+  // 6 chamber holes visible
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const holeGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.06, 10);
+    const holeMesh = new THREE.Mesh(
+      holeGeo,
+      new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.8, metalness: 0.3 })
+    );
+    holeMesh.rotation.x = Math.PI / 2;
+    holeMesh.position.set(Math.cos(angle) * 0.035, Math.sin(angle) * 0.035, 0);
+    holeMesh.name = `chamber_${i}`;
+    cylinderGroup.add(holeMesh);
+
+    // Bullet shell in hole
+    const shellMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 0.4,
+      metalness: 0.8,
+      emissive: 0x000000
+    });
+    const shell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.009, 0.009, 0.055, 8),
+      shellMat.clone()
+    );
+    shell.rotation.x = Math.PI / 2;
+    shell.position.copy(holeMesh.position);
+    shell.name = `shell_${i}`;
+    cylinderGroup.add(shell);
+  }
+
+  cylinder = cylinderGroup;
+  barrelGroup.add(cylinderGroup);
+
+  // Stock (cracked plastic)
+  const stockMat = new THREE.MeshStandardMaterial({ color: 0x1a0f0a, roughness: 0.85, metalness: 0.05 });
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.045), stockMat);
+  stock.position.set(0.26, -0.012, 0);
+  barrelGroup.add(stock);
+
+  // Grip
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.11, 0.04), stockMat);
+  grip.position.set(0.18, -0.075, 0);
+  barrelGroup.add(grip);
+
+  // Trigger guard
+  const tgCurvePoints = [];
+  for (let t = 0; t <= 1; t += 0.1) {
+    tgCurvePoints.push(new THREE.Vector3(
+      0.12 + t * 0.08,
+      -0.04 - Math.sin(t * Math.PI) * 0.04,
+      0
+    ));
+  }
+  const tgGeo = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(tgCurvePoints), 10, 0.004, 6, false
+  );
+  const trigger = new THREE.Mesh(tgGeo, metalMat);
+  barrelGroup.add(trigger);
+
+  // Forend pump
+  const forend = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 0.05, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x150c07, roughness: 0.75, metalness: 0.1 })
+  );
+  forend.position.set(-0.2, 0, 0);
+  barrelGroup.add(forend);
+
+  // Spring visible
+  const springMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.4, metalness: 0.9 });
+  for (let i = 0; i < 8; i++) {
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.002, 4, 6), springMat);
+    coil.position.set(0.22 + i * 0.01, 0.01, 0);
+    coil.rotation.y = Math.PI / 2;
+    barrelGroup.add(coil);
+  }
+
+  // Shotgun positioning - on table
+  barrelGroup.position.set(0, 1.08, 0.45);
+  barrelGroup.rotation.set(0, 0, 0);
+  barrelGroup.scale.setScalar(1.6);
+  scene.add(barrelGroup);
+  shotgun = barrelGroup;
+}
+
+function buildDealer() {
+  dealerGroup = new THREE.Group();
+  dealerGroup.position.set(0, 0.95, -1.0);
+
+  // Body (slot machine torso)
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1a0f20, roughness: 0.5, metalness: 0.8 });
+  dealerBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.25), bodyMat);
+  dealerBody.position.y = 0.35;
+  dealerGroup.add(dealerBody);
+
+  // Slot machine panels on body
+  const slotMat = new THREE.MeshStandardMaterial({ color: 0x0a0010, roughness: 0.3, metalness: 0.9 });
+  for (let i = -1; i <= 1; i++) {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 0.01), slotMat);
+    slot.position.set(i * 0.13, 0.35, 0.13);
+    dealerGroup.add(slot);
+
+    // Spinning reels (static cylinders)
+    const reel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.04, 0.13, 8),
+      new THREE.MeshStandardMaterial({ color: 0x331144, roughness: 0.3, metalness: 0.7 })
+    );
+    reel.position.set(i * 0.13, 0.35, 0.14);
+    reel.rotation.x = Math.PI / 2;
+    dealerGroup.add(reel);
+  }
+
+  // Arms
+  const armMat = new THREE.MeshStandardMaterial({ color: 0x2a1a1a, roughness: 0.5, metalness: 0.7 });
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.1), armMat);
+  leftArm.position.set(-0.3, 0.35, 0);
+  leftArm.name = 'leftArm';
+  dealerGroup.add(leftArm);
+
+  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.1), armMat);
+  rightArm.position.set(0.3, 0.35, 0);
+  rightArm.name = 'rightArm';
+  dealerGroup.add(rightArm);
+
+  // Hands (metallic)
+  const handMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.3, metalness: 0.95 });
+  const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), handMat);
+  lHand.position.set(-0.3, 0.1, 0);
+  dealerGroup.add(lHand);
+
+  const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), handMat);
+  rHand.position.set(0.3, 0.1, 0);
+  dealerGroup.add(rHand);
+
+  // Neck
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.06, 0.12, 8),
+    new THREE.MeshStandardMaterial({ color: 0x1f1520, roughness: 0.4, metalness: 0.8 })
+  );
+  neck.position.y = 0.76;
+  dealerGroup.add(neck);
+
+  // HEAD - TV monitor head
+  dealerHead = new THREE.Group();
+  dealerHead.position.y = 0.88;
+
+  const headMat = new THREE.MeshStandardMaterial({ color: 0x0d0d1a, roughness: 0.4, metalness: 0.7 });
+  const headBody = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.3, 0.25), headMat);
+  dealerHead.add(headBody);
+
+  // TV screen face
+  const screenMat = new THREE.MeshBasicMaterial({ color: 0x110022 });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.22), screenMat);
+  screen.position.z = 0.126;
+  screen.name = 'dealerScreen';
+  dealerHead.add(screen);
+
+  // Static noise lines on screen
+  const staticMat = new THREE.MeshBasicMaterial({ color: 0x220066, transparent: true, opacity: 0.5 });
+  for (let i = 0; i < 5; i++) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.01), staticMat.clone());
+    line.position.set(0, -0.08 + i * 0.04, 0.127);
+    line.name = `staticLine_${i}`;
+    dealerHead.add(line);
+  }
+
+  // Eye - glowing slot machine symbol
+  const eyeLeft = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.06, 0.06),
+    new THREE.MeshBasicMaterial({ color: 0xff0066 })
+  );
+  eyeLeft.position.set(-0.07, 0.04, 0.13);
+  dealerHead.add(eyeLeft);
+
+  const eyeRight = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.06, 0.06),
+    new THREE.MeshBasicMaterial({ color: 0xff0066 })
+  );
+  eyeRight.position.set(0.07, 0.04, 0.13);
+  dealerHead.add(eyeRight);
+
+  // Mouth - static grin
+  const mouth = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.14, 0.025),
+    new THREE.MeshBasicMaterial({ color: 0xff006e })
+  );
+  mouth.position.set(0, -0.06, 0.13);
+  mouth.name = 'dealerMouth';
+  dealerHead.add(mouth);
+
+  // TV antenna
+  const antennaMat = new THREE.MeshStandardMaterial({ color: 0x444444, roughness: 0.4, metalness: 0.9 });
+  const ant1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 6), antennaMat);
+  ant1.position.set(-0.1, 0.25, 0);
+  ant1.rotation.z = 0.3;
+  dealerHead.add(ant1);
+
+  const ant2 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 6), antennaMat);
+  ant2.position.set(0.1, 0.25, 0);
+  ant2.rotation.z = -0.3;
+  dealerHead.add(ant2);
+
+  dealerGroup.add(dealerHead);
+  scene.add(dealerGroup);
+}
+
+function buildNeonSigns() {
+  // HEARTBREAKER'S BREECH sign - represented as neon tubes
+  const neonColors = [0xff0033, 0x00cfff, 0xff006e, 0xffe600];
+
+  // Back wall neon sign (horizontal tubes)
+  function makeNeonTube(length, color, x, y, z, rotY = 0) {
+    const geo = new THREE.CylinderGeometry(0.012, 0.012, length, 8);
+    const mat = new THREE.MeshStandardMaterial({
+      color: color,
+      emissive: color,
+      emissiveIntensity: 2.0,
+      roughness: 0.3,
+      metalness: 0.1,
+    });
+    const tube = new THREE.Mesh(geo, mat);
+    tube.rotation.set(0, rotY, Math.PI / 2);
+    tube.position.set(x, y, z);
+    scene.add(tube);
+    neonLights.push({ mesh: tube, mat, baseIntensity: 2.0, phase: Math.random() * Math.PI * 2, color });
+
+    // Point light for glow
+    const light = new THREE.PointLight(color, 0.5, 1.5);
+    light.position.set(x, y, z + 0.05);
+    scene.add(light);
+    neonFlicker.push({ light, baseIntensity: 0.5 });
+
+    return tube;
+  }
+
+  // HB'S BREECH lettering simulated as neon arrangement
+  makeNeonTube(2.8, 0xff006e, 0, 3.4, -4.9); // Main title bar
+  makeNeonTube(1.4, 0xff0033, -1.5, 3.1, -4.9);
+  makeNeonTube(1.4, 0x00cfff, 0, 3.1, -4.9);
+  makeNeonTube(1.4, 0xff006e, 1.5, 3.1, -4.9);
+  makeNeonTube(0.5, 0xffe600, -2.2, 2.8, -4.9);
+  makeNeonTube(0.5, 0xffe600, 0, 2.8, -4.9);
+  makeNeonTube(0.5, 0xffe600, 2.2, 2.8, -4.9);
+  makeNeonTube(0.3, 0xff0033, -0.8, 3.6, -4.9);
+  makeNeonTube(0.3, 0x00cfff, 0.8, 3.6, -4.9);
+
+  // Side wall neon
+  makeNeonTube(1.5, 0xff0033, -4.8, 2.5, 0, Math.PI / 2);
+  makeNeonTube(1.0, 0x00cfff, 4.8, 2.0, 0, Math.PI / 2);
+  makeNeonTube(0.8, 0xff006e, 4.8, 1.5, -2, Math.PI / 2);
+
+  // Floor-level accent neon
+  makeNeonTube(3.0, 0x00cfff, 0, 0.02, -4.9);
+  makeNeonTube(2.0, 0xff0033, -3.5, 0.02, -2);
+}
+
+function setupLights() {
+  // Ambient - very low
+  const ambient = new THREE.AmbientLight(0x0a0510, 0.3);
+  scene.add(ambient);
+
+  // Main overhead light (broken fluorescent)
+  const mainLight = new THREE.PointLight(0xff00aa, 1.2, 8);
+  mainLight.position.set(0, 3.5, 0);
+  mainLight.castShadow = true;
+  scene.add(mainLight);
+
+  // Table spotlight
+  const tableSpot = new THREE.SpotLight(0xff0033, 2, 4, Math.PI / 6, 0.5);
+  tableSpot.position.set(0, 3, 1);
+  tableSpot.target.position.set(0, 1, 0.4);
+  scene.add(tableSpot);
+  scene.add(tableSpot.target);
+
+  // Blue fill from left
+  const blueLight = new THREE.PointLight(0x0033ff, 0.5, 6);
+  blueLight.position.set(-3, 2, 0);
+  scene.add(blueLight);
+
+  // Red rim from right
+  const redRim = new THREE.PointLight(0xff0011, 0.8, 5);
+  redRim.position.set(3, 1.5, -1);
+  scene.add(redRim);
+
+  // Dealer illumination
+  const dealerLight = new THREE.PointLight(0xff006e, 0.8, 3);
+  dealerLight.position.set(0, 2, -0.5);
+  scene.add(dealerLight);
+}
+
+// =============================================
+// ANIMATION LOOP
+// =============================================
+
+function animate() {
+  const delta = clock.getDelta();
+  frameCount++;
+  neonFlickerClock += delta;
+  uiClock += delta;
+
+  // Neon flicker
+  if (neonFlickerClock > (GS.performance ? 0.24 : 0.08)) {
+    neonFlickerClock = 0;
+    neonLights.forEach((nl, i) => {
+    const t = Date.now() * 0.001;
+    let flick = 1.0;
+    // Some tubes flicker randomly
+    if (i % 3 === 0) {
+      flick = 0.8 + Math.sin(t * 12 + nl.phase) * 0.2;
+      if (Math.random() < 0.002) flick = Math.random() * 0.3;
+    }
+    nl.mat.emissiveIntensity = nl.baseIntensity * flick;
+    });
+
+  // Neon point light flicker
+    neonFlicker.forEach((nf, i) => {
+    if (i % 2 === 0) {
+      nf.light.intensity = nf.baseIntensity * (0.7 + Math.random() * 0.6);
+    }
+    });
+  }
+
+  // Dealer animations
+  const t = Date.now() * 0.001;
+  if (dealerGroup) {
+    // Idle breathing
+    dealerGroup.position.y = 0.95 + Math.sin(t * 1.2) * 0.008;
+    dealerHead.rotation.y = Math.sin(t * 0.7) * 0.08;
+    dealerHead.rotation.x = Math.sin(t * 0.5 + 1) * 0.03;
+
+    // Screen flicker
+    const screen = dealerHead.getObjectByName('dealerScreen');
+    if (screen && frameCount % (GS.performance ? 8 : 3) === 0) {
+      screen.material.color.setHSL(0.75 + Math.sin(t * 5) * 0.05, 1, 0.05 + Math.random() * 0.03);
+    }
+
+    // Arm idle sway
+    const la = dealerGroup.getObjectByName('leftArm');
+    const ra = dealerGroup.getObjectByName('rightArm');
+    if (la) la.rotation.z = Math.sin(t * 0.8) * 0.05;
+    if (ra) ra.rotation.z = -Math.sin(t * 0.8) * 0.05;
+
+    // Dealer laugh animation
+    if (dealerAnim.laugh > 0) {
+      dealerGroup.position.y += Math.sin(t * 15) * 0.02 * dealerAnim.laugh;
+      dealerHead.rotation.z = Math.sin(t * 12) * 0.1 * dealerAnim.laugh;
+      dealerAnim.laugh -= delta * 0.8;
+      if (dealerAnim.laugh < 0) dealerAnim.laugh = 0;
+    }
+
+    // Dealer hit table animation
+    if (dealerAnim.hit > 0) {
+      const la = dealerGroup.getObjectByName('leftArm');
+      if (la) la.rotation.x = -dealerAnim.hit * Math.PI / 3;
+      dealerAnim.hit -= delta * 3;
+      if (dealerAnim.hit < 0) dealerAnim.hit = 0;
+    }
+
+    // Static lines on TV head
+    for (let i = 0; i < 5; i++) {
+      const line = dealerHead.getObjectByName(`staticLine_${i}`);
+      if (line) {
+        line.position.y = -0.08 + ((t * 0.3 + i * 0.04) % 0.2);
+        if (frameCount % 4 === 0) line.material.opacity = 0.3 + Math.random() * 0.4;
+      }
+    }
+  }
+
+  // Shotgun animations
+  if (shotgun) {
+    // Idle float
+    shotgun.position.y = 1.08 + Math.sin(t * 0.9) * 0.005;
+
+    // Recoil animation
+    if (shotgunAnim.recoil > 0) {
+      shotgun.position.z = 0.45 + shotgunAnim.recoil * 0.15;
+      shotgun.rotation.x = shotgunAnim.recoil * 0.2;
+      shotgunAnim.recoil -= delta * 4;
+      if (shotgunAnim.recoil < 0) shotgunAnim.recoil = 0;
+    }
+
+    // Cylinder spin
+    if (cylinder && shotgunAnim.spin > 0) {
+      cylinder.rotation.x += shotgunAnim.spin * delta * 8;
+      shotgunAnim.spin -= delta * 2;
+      if (shotgunAnim.spin < 0) shotgunAnim.spin = 0;
+    }
+  }
+
+  // Smoke particles
+  smokeParticles = smokeParticles.filter(p => {
+    p.mesh.position.add(p.vel);
+    p.mesh.material.opacity -= delta * 0.8;
+    p.mesh.scale.addScalar(delta * 0.5);
+    p.mesh.rotation.z += delta;
+    if (p.mesh.material.opacity <= 0) {
+      scene.remove(p.mesh);
+      return false;
+    }
+    return true;
+  });
+
+  // Brass particles
+  brassParticles = brassParticles.filter(p => {
+    p.vel.y -= delta * 4;
+    p.mesh.position.add(p.vel.clone().multiplyScalar(delta));
+    p.mesh.rotation.x += delta * 8;
+    p.life -= delta;
+    if (p.life <= 0) {
+      scene.remove(p.mesh);
+      return false;
+    }
+    return true;
+  });
+
+  // Camera shake
+  if (baseCameraPos) camera.position.copy(baseCameraPos);
+  if (cameraShake.t > 0) {
+    camera.position.x = baseCameraPos.x + (Math.random() - 0.5) * cameraShake.x;
+    camera.position.y = baseCameraPos.y + (Math.random() - 0.5) * cameraShake.y;
+    cameraShake.t -= delta;
+    if (cameraShake.t < 0) cameraShake.t = 0;
+  }
+  camera.lookAt(0, 1.0, 0);
+
+  GS.fps.frames++;
+  if (uiClock > 0.5) {
+    GS.fps.value = Math.round(GS.fps.frames / uiClock);
+    GS.fps.frames = 0;
+    uiClock = 0;
+    const fpsEl = document.getElementById('fps-counter');
+    if (fpsEl && GS.showFPS) fpsEl.textContent = `FPS ${GS.fps.value}`;
+    if (GS.fps.value && GS.fps.value < 35 && !GS.performance) setLowPerformance(true, true);
+  }
+
+  renderer.render(scene, camera);
+}
+
+// =============================================
+// PARTICLE EFFECTS
+// =============================================
+
+function setupSharedFX() {
+  sharedFX.smokeGeo = new THREE.PlaneGeometry(0.06, 0.06);
+  sharedFX.smokeMat = new THREE.MeshBasicMaterial({
+    color: 0x888888,
+    transparent: true,
+    opacity: 0.55,
+    side: THREE.DoubleSide
+  });
+  sharedFX.brassGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.02, 6);
+  sharedFX.brassMat = new THREE.MeshStandardMaterial({ color: 0xcc8800, roughness: 0.3, metalness: 0.95 });
+  sharedFX.bloodGeo = new THREE.SphereGeometry(0.012, 4, 4);
+  sharedFX.bloodMat = new THREE.MeshBasicMaterial({ color: 0xff0033 });
+  sharedFX.sparkMat = new THREE.MeshBasicMaterial({ color: 0x00cfff });
+}
+
+function trimFXPools() {
+  while (smokeParticles.length > (GS.performance ? 28 : 70)) {
+    const p = smokeParticles.shift();
+    scene.remove(p.mesh);
+  }
+  while (brassParticles.length > (GS.performance ? 40 : 110)) {
+    const p = brassParticles.shift();
+    scene.remove(p.mesh);
+  }
+}
+
+function spawnSmoke(x, y, z, color = 0x888888) {
+  const count = GS.performance ? 3 : 8;
+  for (let i = 0; i < count; i++) {
+    const mat = sharedFX.smokeMat.clone();
+    mat.color.setHex(color);
+    mat.opacity = 0.5 + Math.random() * 0.25;
+    const mesh = new THREE.Mesh(sharedFX.smokeGeo, mat);
+    mesh.position.set(x + (Math.random() - 0.5) * 0.05, y, z);
+    scene.add(mesh);
+    smokeParticles.push({
+      mesh,
+      vel: new THREE.Vector3(
+        (Math.random() - 0.5) * 0.005,
+        0.008 + Math.random() * 0.006,
+        (Math.random() - 0.5) * 0.005
+      )
+    });
+  }
+  trimFXPools();
+}
+
+function spawnBrass(x, y, z) {
+  const count = GS.performance ? 1 : 4;
+  for (let i = 0; i < count; i++) {
+    const mesh = new THREE.Mesh(sharedFX.brassGeo, sharedFX.brassMat);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    brassParticles.push({
+      mesh,
+      vel: new THREE.Vector3(
+        (Math.random() - 0.5) * 3,
+        2 + Math.random() * 2,
+        (Math.random() - 0.5) * 2
+      ),
+      life: 1.5
+    });
+  }
+  trimFXPools();
+}
+
+function spawnNeonBlood(x, y, z, color = 0xff0033) {
+  const count = GS.performance ? 5 : 12;
+  for (let i = 0; i < count; i++) {
+    const mat = sharedFX.bloodMat.clone();
+    mat.color.setHex(color);
+    const mesh = new THREE.Mesh(sharedFX.bloodGeo, mat);
+    mesh.scale.setScalar(0.7 + Math.random() * 1.2);
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    const speed = 0.5 + Math.random() * 2;
+    const dir = new THREE.Vector3(
+      (Math.random() - 0.5),
+      (Math.random() - 0.5),
+      (Math.random() - 0.5)
+    ).normalize().multiplyScalar(speed);
+    brassParticles.push({ mesh, vel: dir, life: 0.8 + Math.random() * 0.5 });
+  }
+  trimFXPools();
+}
+
+function spawnDealerSparks() {
+  if (!dealerGroup) return;
+  for (let i = 0; i < (GS.performance ? 5 : 14); i++) {
+    const mesh = new THREE.Mesh(sharedFX.bloodGeo, sharedFX.sparkMat);
+    mesh.position.set((Math.random() - 0.5) * 0.5, 1.8 + Math.random() * 0.5, -1.0);
+    scene.add(mesh);
+    brassParticles.push({
+      mesh,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, Math.random() * 1.5, (Math.random() - 0.5) * 1.2),
+      life: 0.7
+    });
+  }
+  trimFXPools();
+}
+
+function triggerFlash(type = 'white') {
+  const el = document.getElementById('flash-overlay');
+  el.className = '';
+  void el.offsetWidth;
+  el.className = `flash-${type}`;
+}
+
+function triggerScreenShake(intensity = 1) {
+  cameraShake.x = 0.015 * intensity;
+  cameraShake.y = 0.01 * intensity;
+  cameraShake.t = 0.3 * intensity;
+  document.body.style.animation = 'none';
+  void document.body.offsetWidth;
+  document.body.style.animation = `screenShake ${0.3 * intensity}s ease-out`;
+}
+
+// =============================================
+// CHAMBER / GAME LOGIC
+// =============================================
+
+function loadChambers() {
+  const total = getRoundChamberCount();
+  const liveCount = Math.floor(total / 2) + ((total % 2 && Math.random() < 0.5) ? 1 : 0);
+  const blankCount = total - liveCount;
+  GS.chambers = [];
+  for (let i = 0; i < liveCount; i++) GS.chambers.push('live');
+  for (let i = 0; i < blankCount; i++) GS.chambers.push('blank');
+  // Shuffle
+  for (let i = GS.chambers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [GS.chambers[i], GS.chambers[j]] = [GS.chambers[j], GS.chambers[i]];
+  }
+  GS.currentChamber = 0;
+  GS.knownNext = null;
+  updateChamberUI();
+  updateCylinderColors();
+  spinCylinder();
+}
+
+function getRoundChamberCount() {
+  return Math.min(6, Math.floor(GS.round / 2) + 2);
+}
+
+function updateCylinderColors() {
+  if (!cylinder) return;
+  for (let i = 0; i < 6; i++) {
+    const shell = cylinder.getObjectByName(`shell_${i}`);
+    if (!shell) continue;
+    const type = GS.chambers[i];
+    if (type === 'spent') {
+      shell.material.color.setHex(0x111111);
+      shell.material.emissive.setHex(0x000000);
+      shell.material.emissiveIntensity = 0;
+    } else if (!type) {
+      shell.material.color.setHex(0x080808);
+      shell.material.emissive.setHex(0x000000);
+      shell.material.emissiveIntensity = 0;
+    } else {
+      // Todas las no gastadas se ven idénticas (metal oscuro)
+      shell.material.color.setHex(0x555555);
+      shell.material.emissive.setHex(0x111111);
+      shell.material.emissiveIntensity = 0.2;
+    }
+  }
+}
+
+function updateChamberUI() {
+  const display = document.getElementById('chamber-display');
+  display.innerHTML = '';
+  GS.chambers.forEach((type, i) => {
+    const slot = document.createElement('div');
+    if (type === 'spent') {
+      slot.className = 'chamber-slot spent';
+    } else {
+      slot.className = 'chamber-slot unknown';   // No distingue live de blank
+    }
+    if (i === GS.currentChamber && type !== 'spent') {
+      slot.style.transform = 'scale(1.25)';
+      slot.style.outline = '1px solid #ffe600aa';
+    }
+    display.appendChild(slot);
+  });
+}
+
+function spinCylinder() {
+  shotgunAnim.spin = 2.0;
+  const el = document.getElementById('gun-silhouette');
+  el.classList.add('spinning');
+  setTimeout(() => el.classList.remove('spinning'), 1000);
+}
+
+function advanceChamber() {
+  if (GS.roundTransitioning) return;
+  if (GS.currentChamber < GS.chambers.length) {
+    GS.chambers[GS.currentChamber] = 'spent';
+    GS.currentChamber++;
+  }
+  if (GS.currentChamber >= GS.chambers.length && !GS.chamberReloadPending) {
+    GS.chamberReloadPending = true;
+    // Reload - new round
+    setTimeout(() => {
+      startNewRound('TAMBOR VACIO');
+    }, 1500);
+  }
+  updateChamberUI();
+  updateCylinderColors();
+}
+
+function startNewRound(reason = 'NUEVA RONDA') {
+  GS.chamberReloadPending = false;
+  GS.roundTransitioning = false;
+  GS.round++;
+  GS.stats.rounds++;
+  GS.dealerHP = 3;
+  GS.knownNext = null;
+  maybeRoundEvent();
+  loadChambers();
+  updateRoundUI();
+  updateDealerHPUI();
+  updateStats();
+  showMessage('NUEVA RONDA', reason, '#00cfff');
+  narrate('Probabilidad alterada. El azar no perdona.', 'neutral');
+}
+
+async function handleDealerDefeat() {
+  if (GS.roundTransitioning) return;
+  GS.roundTransitioning = true;
+  GS.streak++;
+  GS.stats.wins++;
+  const bonus = 1 + (GS.lives === 1 ? 1 : 0) + (GS.streak > 1 ? 1 : 0) + (GS.doubleOrNothing ? 1 : 0);
+  setSkulls(getSkulls() + bonus);
+  GS.doubleOrNothing = false;
+  updateTimerUI();
+  updateSkullUI();
+  updateStats();
+  showRoundWin(`GANASTE +${bonus}☠`);
+  showPowerScreen('☠', 'CRUPIER ELIMINADO', `+${bonus} CALAVERAS`, 'NUEVA RONDA ENTRANTE', '#ff006e');
+  narrate(`La casa paga ${bonus} calaveras. No por generosidad.`, 'win');
+  await sleep(2400);
+  startNewRound('SIGUIENTE APUESTA');
+}
+
+function getCurrentShell() {
+  return GS.chambers[GS.currentChamber] || 'spent';
+}
+
+// =============================================
+// PLAYER ACTIONS
+// =============================================
+
+async function playerAction(type) {
+  if (GS.busy || !GS.playerTurn) return;
+  GS.busy = true;
+
+  if (type === 'item') {
+    await useItem();
+    GS.busy = false;
+    return;
+  }
+
+  const shell = getCurrentShell();
+  const isLive = shell === 'live';
+
+  shotgunAnim.recoil = 1.0;
+
+  if (isLive) {
+    // LIVE ROUND FIRED
+    triggerFlash('white');
+    triggerScreenShake(2);
+    spawnSmoke(-0.55 * 1.6, 1.2, 0.4);
+    spawnBrass(0.05 * 1.6, 1.1, 0.45);
+
+    await sleep(100);
+
+    if (type === 'self') {
+      // Player shoots self
+      GS.lives--;
+      loseLife();
+      spawnNeonBlood(0, 1.4, 1.8, 0xff0033);
+      triggerFlash('red');
+      showDealerSpeech(randomFrom(DEALER_LINES_LOSE));
+      dealerAnim.laugh = 1.5;
+      await sleep(1200);
+
+      if (GS.lives <= 0) {
+        await sleep(500);
+        gameOver();
+        GS.busy = false;
+        return;
+      }
+    } else {
+      // Player shoots dealer
+      GS.dealerHP--;
+      spawnNeonBlood(0, 1.8, -1.0, 0xff00ff);
+      dealerAnim.hit = 1.0;
+      showDealerSpeech(randomFrom(DEALER_LINES_WIN));
+      triggerFlash('white');
+
+      if (GS.dealerHP <= 0) {
+        // Round won!
+        updateTimerUI();
+        showRoundWin();
+        await sleep(2000);
+        loadChambers();
+        GS.round++;
+        GS.dealerHP = 3;
+        updateRoundUI();
+      }
+    }
+  } else {
+    // BLANK
+    triggerFlash('white');
+    triggerScreenShake(0.5);
+    spawnSmoke(-0.55 * 1.6, 1.2, 0.4, 0x334455);
+    showDealerSpeech(randomFrom(DEALER_LINES_BLANK));
+    await sleep(600);
+
+    if (type === 'self') {
+      showMessage('FOGUEO', 'SIGUES VIVO. POR AHORA.', '#ff6600');
+      await sleep(1200);
+    } else {
+      showMessage('FOGUEO', 'EL CRUPIER SE RÍE.', '#ff6600');
+      dealerAnim.laugh = 1.0;
+      await sleep(1200);
+    }
+  }
+
+    // Dentro de playerAction, después de procesar el disparo y antes de avanzar cámara
+    let turnPass = false;
+    if (type === 'self') {
+        // Se disparó a sí mismo
+        turnPass = isLive; // Si fue real, turno pasa; si fogueo, turno se conserva
+    } else { // type === 'dealer' (disparó al rival)
+        turnPass = true;   // Siempre pasa el turno al disparar al rival
+    }
+
+    advanceChamber();
+
+    if (GS.lives > 0 && GS.dealerHP > 0) {
+        if (turnPass) {
+            // Pasar turno al dealer
+            await sleep(600);
+            GS.playerTurn = false;
+            updateTurnUI();
+            await dealerTurn();
+            GS.playerTurn = true;
+            updateTurnUI();
+        } else {
+            // Conserva el turno (el jugador juega de nuevo)
+            showMessage('TU TURNO CONTINÚA', 'FOGUEO, SIGUE JUGANDO', '#00cfff');
+            await sleep(1000);
+        }
+    }
+    GS.busy = false;
+}
+
+async function dealerTurn() {
+  let keepTurn = true;
+  while (keepTurn && GS.lives > 0 && GS.dealerHP > 0) {
+    await sleep(1000);
+    const shell = getCurrentShell();
+    const liveCount = GS.chambers.filter(c => c === 'live').length;
+    const totalLeft = GS.chambers.filter(c => c !== 'spent').length;
+    const liveChance = totalLeft > 0 ? liveCount / totalLeft : 0;
+    let target = liveChance > 0.5 ? 'player' : 'self';
+    const isLive = shell === 'live';
+
+    shotgunAnim.recoil = 0.7;
+
+    if (isLive) {
+      triggerFlash('white');
+      triggerScreenShake(1.5);
+      spawnSmoke(-0.55 * 1.6, 1.2, 0.4);
+      await sleep(200);
+
+      if (target === 'player') {
+        GS.lives--;
+        loseLife();
+        spawnNeonBlood(0, 1.4, 1.8, 0xff0033);
+        triggerFlash('red');
+        showDealerSpeech('JAJA. PREDECIBLE, CHIP.');
+        dealerAnim.laugh = 1.5;
+        await sleep(1200);
+        keepTurn = false; // disparó al jugador -> fin del turno del dealer
+        if (GS.lives <= 0) {
+          await sleep(500);
+          gameOver();
+          return;
+        }
+      } else {
+        // Dealer se dispara a sí mismo con bala real
+        GS.dealerHP--;
+        spawnNeonBlood(0, 1.9, -1.0, 0xff00ff);
+        dealerAnim.hit = 1.0;
+        showDealerSpeech('...ERROR.SYS');
+        keepTurn = false; // bala real contra sí mismo -> pierde turno
+        if (GS.dealerHP <= 0) {
+          updateTimerUI();
+          showRoundWin();
+          await sleep(2000);
+          loadChambers();
+          GS.round++;
+          GS.dealerHP = 3;
+          updateRoundUI();
+          keepTurn = false;
+        }
+      }
+    } else {
+      // Fogueo
+      showDealerSpeech('CLICK.');
+      triggerFlash('white');
+      triggerScreenShake(0.3);
+      await sleep(600);
+      if (target === 'self') {
+        // Dealer se dispara a sí mismo con fogueo -> conserva el turno
+        keepTurn = true;
+        showDealerSpeech('FOGUEO... MI TURNO CONTINÚA');
+      } else {
+        // Dealer dispara fogueo al jugador -> igual pierde turno (regla: disparar al rival siempre cambia turno)
+        keepTurn = false;
+      }
+    }
+
+    advanceChamber();
+    if (GS.dealerHP <= 0 || GS.lives <= 0) break;
+    if (!keepTurn) break;
+  }
+  // Al salir, el turno pasa al jugador
+}
+
+async function useItem() {
+  const objKeys = ['defibrillator', 'jumper', 'mirror'];
+  const key = objKeys[GS.selectedObj];
+  const count = GS.objects[key];
+  if (count <= 0) {
+    showItemEffect('SIN ITEMS');
+    return;
+  }
+
+  GS.objects[key]--;
+  updateObjUI();
+
+  if (key === 'defibrillator') {
+    if (GS.lives < 3) {
+      GS.lives++;
+      restoreLife();
+      showItemEffect('💊 DESFIBRILADOR ACTIVO');
+      triggerFlash('white');
+    } else {
+      GS.objects[key]++;
+      updateObjUI();
+      showItemEffect('VIDA AL MÁXIMO');
+    }
+  } else if (key === 'jumper') {
+    GS.playerTurn = true; // Skip dealer's next turn effectively
+    showItemEffect('🔌 CORTACIRCUITOS: TURNO EXTRA');
+    // Give player another turn by just not switching turns
+    } else if (key === 'mirror') {
+    const currentShell = GS.chambers[GS.currentChamber];
+    if (currentShell === 'spent') {
+        showItemEffect('🪞 CÁMARA YA DISPARADA');
+    } else {
+        const tipo = currentShell === 'live' ? '🔴 BALA REAL' : '🔵 FOGUEO';
+        showItemEffect(`🪞 PRÓXIMA: ${tipo}`);
+        // Resaltar temporalmente la cámara actual en el HUD y en el cilindro 3D
+        highlightCurrentChamber(currentShell);
+        // Opcional: guardar knownNext (ya no necesario para la lógica, solo para efectos)
+        GS.knownNext = currentShell;
+        setTimeout(() => {
+        updateChamberUI();      // restaurar vista oculta
+        updateCylinderColors(); // restaurar colores neutros
+        }, 2000);
+    }
+ }
+}
+// =============================================
+// UI UPDATES
+// =============================================
+function highlightCurrentChamber(type) {
+  // HUD: cambiar clase temporalmente
+  const display = document.getElementById('chamber-display');
+  const slots = display.children;
+  if (slots[GS.currentChamber]) {
+    if (type === 'live') {
+      slots[GS.currentChamber].classList.add('live');
+      slots[GS.currentChamber].classList.remove('unknown');
+    } else {
+      slots[GS.currentChamber].classList.add('blank');
+      slots[GS.currentChamber].classList.remove('unknown');
+    }
+  }
+  // Cilindro 3D: cambiar color de la shell actual
+  const shell = cylinder.getObjectByName(`shell_${GS.currentChamber}`);
+  if (shell) {
+    const color = type === 'live' ? 0xff2200 : 0x2288ff;
+    shell.material.color.setHex(color);
+    shell.material.emissive.setHex(color);
+    shell.material.emissiveIntensity = 1.0;
+  }
+}
+function updateSkullUI() {
+  const el = document.getElementById('skull-count');
+  if (el) el.textContent = `x${String(getSkulls()).padStart(2, '0')}`;
+}
+
+function selectObject(index) {
+  const names = ['DESFIBRILADOR', 'CORTACIRCUITOS', 'ESPEJO'];
+  GS.selectedObj = index;
+  updateObjUI();
+  showItemEffect(`${names[index]} SELECCIONADO`);
+}
+
+function loseLife() {
+  const lifeIdx = GS.lives; // already decremented
+  const tube = document.getElementById(`life-${lifeIdx}`);
+  if (tube) {
+    tube.classList.add('dying');
+    setTimeout(() => tube.classList.add('dead'), 600);
+  }
+  document.getElementById('chroma').style.opacity = '1';
+  setTimeout(() => document.getElementById('chroma').style.opacity = '0', 500);
+}
+
+function restoreLife() {
+  const tube = document.getElementById(`life-${GS.lives - 1}`);
+  if (tube) {
+    tube.classList.remove('dead', 'dying');
+  }
+}
+
+function updateObjUI() {
+  const keys = ['defibrillator', 'jumper', 'mirror'];
+  const emojis = ['💊', '🔌', '🪞'];
+  document.querySelectorAll('.obj-slot').forEach((slot, i) => {
+    slot.innerHTML = emojis[i];
+    const cnt = GS.objects[keys[i]];
+    if (cnt > 0) {
+      slot.innerHTML += `<span class="obj-count">${cnt}</span>`;
+      slot.classList.remove('empty');
+    } else {
+      slot.classList.add('empty');
+    }
+    slot.classList.toggle('active', i === GS.selectedObj);
+  });
+}
+
+function updateRoundUI() {
+  document.getElementById('round-num').textContent = String(GS.round).padStart(2, '0');
+}
+
+function updateTurnUI() {
+  const el = document.getElementById('turn-indicator');
+  if (GS.playerTurn) {
+    el.textContent = '◈ TU TURNO';
+    el.style.color = '#00cfff';
+  } else {
+    el.textContent = '◈ TURNO DEL CRUPIER';
+    el.style.color = '#ff006e';
+  }
+}
+
+function updateTimerUI() {
+  const el = document.getElementById('timer-display');
+  el.textContent = '∞:∞∞';
+  el.classList.remove('urgent');
+}
+
+function showDealerSpeech(text) {
+  const el = document.getElementById('dealer-speech');
+  el.textContent = text;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function showMessage(main, sub, color = '#ff0033') {
+  const box = document.getElementById('message-box');
+  const txt = document.getElementById('message-text');
+  const st = document.getElementById('message-sub');
+  txt.textContent = main;
+  txt.style.color = color;
+  st.textContent = sub;
+  st.style.color = color;
+  box.classList.add('show');
+  setTimeout(() => box.classList.remove('show'), 1800);
+}
+
+function showRoundWin(text = 'SURVIVED') {
+  const el = document.getElementById('round-win');
+  const label = document.getElementById('round-win-text');
+  if (label) label.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function showItemEffect(text) {
+  const el = document.getElementById('item-effect');
+  el.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+function showPowerScreen(icon, title, main, sub, color = '#00cfff') {
+  const screen = document.getElementById('power-screen');
+  if (!screen) return;
+  document.getElementById('power-icon').textContent = icon;
+  document.getElementById('power-title').textContent = title;
+  document.getElementById('power-main').textContent = main;
+  document.getElementById('power-sub').textContent = sub;
+  screen.style.borderColor = `${color}cc`;
+  screen.style.boxShadow = `0 0 24px ${color}77, inset 0 0 30px #000`;
+  document.getElementById('power-title').style.color = color;
+  screen.classList.remove('show');
+  document.body.classList.remove('power-burst');
+  void screen.offsetWidth;
+  screen.classList.add('show');
+  document.body.classList.add('power-burst');
+  setTimeout(() => document.body.classList.remove('power-burst'), 500);
+}
+
+// =============================================
+// V2 SYSTEMS / OVERRIDES
+// =============================================
+
+const GAME_MODES = {
+  shotgun: { name: 'Escopeta', implemented: true },
+  revolver: { name: 'Revolver', implemented: false },
+  story: { name: 'Historia', implemented: false },
+  infinite: { name: 'Infinito', implemented: false },
+  nightmare: { name: 'Pesadilla', implemented: false },
+};
+
+function logAction(text, hot = false) {
+  const box = document.getElementById('action-log');
+  if (!box) return;
+  const line = document.createElement('div');
+  line.className = `log-line${hot ? ' hot' : ''}`;
+  line.textContent = `> ${text}`;
+  box.prepend(line);
+  while (box.children.length > 7) box.lastChild.remove();
+}
+
+function narrate(text, mood = 'neutral') {
+  const el = document.getElementById('house-ai');
+  if (!el) return;
+  el.className = mood;
+  const pool = NARRATOR_LINES[mood] || NARRATOR_LINES.neutral;
+  const msg = text || randomFrom(pool);
+  el.textContent = '';
+  let i = 0;
+  const tick = () => {
+    el.textContent = msg.slice(0, i++);
+    if (i <= msg.length) setTimeout(tick, GS.performance ? 18 : 12);
+  };
+  tick();
+}
+
+function updateStats() {
+  const stats = {
+    skulls: getSkulls(),
+    recordRounds: Math.max(parseInt(localStorage.getItem('hb_record_rounds') || '0', 10), GS.round),
+    roundsSurvived: GS.stats.rounds,
+    liveShots: GS.stats.liveShots,
+    blanks: GS.stats.blanks,
+    itemsUsed: GS.stats.itemsUsed,
+    victories: GS.stats.wins,
+    defeats: GS.stats.losses,
+  };
+  localStorage.setItem('hb_stats', JSON.stringify(stats));
+  localStorage.setItem('hb_record_rounds', String(stats.recordRounds));
+}
+
+function updateDealerHPUI() {
+  const core = document.getElementById('dealer-core');
+  for (let i = 0; i < 3; i++) {
+    const tube = document.getElementById(`dealer-life-${i}`);
+    if (tube) tube.classList.toggle('dead', i >= GS.dealerHP);
+  }
+  if (core) core.classList.toggle('critical', GS.dealerHP <= 1);
+  if (dealerHead && GS.dealerHP <= 1) {
+    dealerHead.rotation.z += 0.08;
+  }
+}
+
+function dealerDamagePulse() {
+  if (!dealerGroup) return;
+  dealerAnim.hit = 1.2;
+  spawnDealerSparks();
+  const screen = dealerHead && dealerHead.getObjectByName('dealerScreen');
+  if (screen) {
+    screen.material.color.setHex(0xff0033);
+    setTimeout(() => screen.material.color.setHex(0x110022), 260);
+  }
+}
+
+function setLowPerformance(enabled, automatic = false) {
+  GS.performance = enabled;
+  document.body.classList.toggle('performance', enabled);
+  if (renderer) {
+    renderer.shadowMap.enabled = !enabled;
+    renderer.setPixelRatio(enabled ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  }
+  const btn = document.getElementById('btn-performance');
+  if (btn) btn.textContent = enabled ? 'LOW ON' : 'LOW';
+  if (automatic) narrate('FPS bajo detectado. La casa apaga sombras innecesarias.', 'glitch');
+}
+
+function togglePerformance() { setLowPerformance(!GS.performance); }
+function toggleFPS() {
+  GS.showFPS = !GS.showFPS;
+  const el = document.getElementById('fps-counter');
+  if (el) el.classList.toggle('show', GS.showFPS);
+}
+function togglePause() {
+  GS.paused = !GS.paused;
+  const menu = document.getElementById('pause-menu');
+  if (menu) menu.classList.toggle('show', GS.paused);
+  if (GS.paused) narrate('Protocolo pausado. La deuda no.', 'neutral');
+}
+function toggleMute() {
+  GS.muted = !GS.muted;
+  const audio = document.getElementById('bgm');
+  if (audio) audio.muted = GS.muted;
+  const btn = document.getElementById('btn-mute');
+  if (btn) btn.textContent = GS.muted ? 'SOUND' : 'MUTE';
+}
+
+function estimateLiveChance() {
+  const liveCount = GS.chambers.filter(c => c === 'live').length;
+  const totalLeft = GS.chambers.filter(c => c !== 'spent').length;
+  return totalLeft > 0 ? liveCount / totalLeft : 0;
+}
+
+function decideDealerTarget() {
+  const chance = estimateLiveChance();
+  const blanks = GS.chambers.filter(c => c === 'blank').length;
+  const live = GS.chambers.filter(c => c === 'live').length;
+  let aggression = 0.5;
+  if (GS.difficulty === 'easy') aggression = 0.35;
+  if (GS.difficulty === 'hard') aggression = 0.62;
+  if (GS.difficulty === 'psycho') aggression = 0.78;
+  if (GS.lives <= 1) aggression += 0.18;
+  if (GS.dealerHP <= 1) aggression -= 0.18;
+  if (live > blanks) aggression += 0.08;
+  if (blanks > live) aggression -= 0.08;
+  if (chance > 0.65) aggression += 0.05;
+  if (chance < 0.35) aggression -= 0.05;
+  if (GS.dealerMalfunction && Math.random() < 0.35) {
+    GS.dealerMalfunction = false;
+    showDealerSpeech('ERROR DE APUESTA...');
+    narrate('El crupier falla una decision. Milagro barato.', 'glitch');
+    return Math.random() < 0.5 ? 'self' : 'player';
+  }
+  if (GS.difficulty === 'easy' && Math.random() < 0.25) return 'self';
+  if (GS.difficulty === 'psycho' && Math.random() < 0.18) return 'self';
+  aggression = Math.max(0.25, Math.min(0.75, aggression));
+  return Math.random() < aggression ? 'player' : 'self';
+}
+
+function dealerLine(context) {
+  const lines = {
+    winning: ['YA OIGO TU CORAZON.', 'MALA MANO, CHIP.', 'LA CASA ESTA CERCA.'],
+    mistake: ['...ESO NO ESTABA EN LA TABLA.', 'ERROR. ERROR. BONITO.', 'EL AZAR ME TRAICIONA.'],
+    mirror: ['VI TU ESPEJO. LO ODIO.', 'TRUCOS DE DEUDOR.', 'REFLEJOS BARATOS.'],
+    jumper: ['MIS CIRCUITOS... NO.', 'CORTASTE EL PULSO DE LA MESA.', 'APAGON EN MI MANO.'],
+    critical: ['UN CORE. UNA OPORTUNIDAD.', 'ME QUEDA UNA LUZ.', 'NO ME APAGUES TODAVIA.'],
+    playerCritical: ['UN TUBO ROJO. RESPIRA.', 'TE QUEDA POCO HUMO.', 'TU CORAZON YA NEGOCIA.'],
+    lowtime: ['MENOS DE TREINTA. DELICIOSO.', 'EL TIMER TE DELATA.', 'LA BOMBA CANTA.'],
+  };
+  return randomFrom(lines[context] || DEALER_LINES_BLANK);
+}
+
+function applyPlayerDamage(amount = 1) {
+  for (let i = 0; i < amount && GS.lives > 0; i++) {
+    GS.lives--;
+    loseLife();
+  }
+  if (GS.lives <= 1) {
+    showDealerSpeech(dealerLine('playerCritical'));
+    narrate('La casa detecta miedo en tu pulso.', 'danger');
+  }
+}
+
+function applyDealerDamage(amount = 1) {
+  GS.dealerHP = Math.max(0, GS.dealerHP - amount);
+  updateDealerHPUI();
+  dealerDamagePulse();
+  if (GS.dealerHP <= 1 && GS.dealerHP > 0) showDealerSpeech(dealerLine('critical'));
+}
+
+function maybeRoundEvent() {
+  if (GS.round < 2 || GS.round % (Math.random() < 0.5 ? 2 : 3) !== 0) return;
+  const events = ['BLACKOUT', 'CASINO_GLITCH', 'DOUBLE_OR_NOTHING', 'JAMMED_CHAMBER', 'BLOOD_RAIN', 'MALFUNCTION_DEALER'];
+  const event = randomFrom(events);
+  logAction(`EVENTO ${event}`, true);
+  if (event === 'BLACKOUT') {
+    document.body.classList.add('blackout');
+    setTimeout(() => document.body.classList.remove('blackout'), 2600);
+    narrate('Blackout. La casa juega con los ojos cerrados.', 'glitch');
+  } else if (event === 'CASINO_GLITCH') {
+    document.body.classList.add('hud-glitch');
+    setTimeout(() => document.body.classList.remove('hud-glitch'), 1800);
+  } else if (event === 'DOUBLE_OR_NOTHING') {
+    GS.doubleOrNothing = true;
+    narrate('Double or nothing. La mesa abre la boca.', 'danger');
+  } else if (event === 'JAMMED_CHAMBER') {
+    GS.busy = true;
+    showMessage('CAMARA ATASCADA', 'RECALIBRANDO...', '#ffe600');
+    setTimeout(() => GS.busy = false, 1200);
+  } else if (event === 'BLOOD_RAIN') {
+    spawnNeonBlood(0, 3.0, -1.0, 0xff006e);
+    narrate('Lluvia de sangre neon. Buen clima para deber.', 'glitch');
+  } else if (event === 'MALFUNCTION_DEALER') {
+    GS.dealerMalfunction = true;
+  }
+}
+
+function updateChamberUI() {
+  const display = document.getElementById('chamber-display');
+  if (!display) return;
+  const key = `${GS.chambers.join(',')}|${GS.currentChamber}|${GS.knownNext || 'x'}`;
+  if (GS.lastHud.chambers === key) return;
+  GS.lastHud.chambers = key;
+  display.innerHTML = '';
+  GS.chambers.forEach((type, i) => {
+    const slot = document.createElement('div');
+    const reveal = GS.knownNext && i === (GS.currentChamber + 1) % 6;
+    slot.className = `chamber-slot ${type === 'spent' ? 'spent' : reveal ? type : 'unknown'}`;
+    if (i === GS.currentChamber && type !== 'spent') {
+      slot.style.transform = 'scale(1.25)';
+      slot.style.outline = '1px solid #ffe600aa';
+    }
+    display.appendChild(slot);
+  });
+}
+
+function updateObjUI() {
+  const bar = document.getElementById('objects-bar');
+  if (!bar) return;
+  const key = `${ITEM_DEFS.map(([id]) => GS.objects[id] || 0).join(',')}|${GS.selectedObj}`;
+  if (GS.lastHud.objects === key) return;
+  GS.lastHud.objects = key;
+  bar.innerHTML = '';
+  ITEM_DEFS.forEach(([id, name, icon, tip], i) => {
+    const slot = document.createElement('div');
+    slot.className = 'obj-slot';
+    slot.id = `obj-${i}`;
+    slot.dataset.tip = `${name}: ${tip}`;
+    slot.textContent = icon;
+    const cnt = GS.objects[id] || 0;
+    if (cnt > 0) {
+      const span = document.createElement('span');
+      span.className = 'obj-count';
+      span.textContent = cnt;
+      slot.appendChild(span);
+    } else {
+      slot.classList.add('empty');
+    }
+    slot.classList.toggle('active', i === GS.selectedObj);
+    slot.addEventListener('click', () => selectObject(i));
+    bar.appendChild(slot);
+  });
+}
+
+function selectObject(index) {
+  const def = ITEM_DEFS[index];
+  if (!def) return;
+  GS.selectedObj = index;
+  GS.lastHud.objects = '';
+  updateObjUI();
+  showItemEffect(`${def[1]} SELECCIONADO`);
+}
+
+async function useItem() {
+  const def = ITEM_DEFS[GS.selectedObj];
+  if (!def) return;
+  const key = def[0];
+  const count = GS.objects[key] || 0;
+  if (count <= 0) {
+    showItemEffect('SIN ITEMS');
+    showPowerScreen('∅', def[1], 'SIN CARGAS', 'EL SLOT ESTA VACIO', '#777777');
+    return;
+  }
+  if (key === 'defibrillator' && GS.lives >= 3) {
+    showItemEffect('VIDA AL MAXIMO');
+    showPowerScreen(def[2], 'DESFIBRILADOR', 'VIDA AL MAXIMO', 'NO SE GASTO', '#00cfff');
+    return;
+  }
+  if (key === 'mirror' && getCurrentShell() === 'spent') {
+    showItemEffect('CAMARA YA DISPARADA');
+    showPowerScreen(def[2], 'ESPEJO', 'SIN BALA', 'NO SE GASTO', '#777777');
+    return;
+  }
+  if (key === 'bloodContract' && GS.lives <= 1) {
+    showItemEffect('CONTRATO RECHAZADO');
+    showPowerScreen(def[2], 'CONTRATO', 'MUY POCA VIDA', 'NO SE GASTO', '#ff0033');
+    return;
+  }
+  GS.objects[key]--;
+  GS.stats.itemsUsed++;
+  GS.lastHud.objects = '';
+  updateObjUI();
+  logAction(`ITEM ${def[1]}`, true);
+  narrate(`Objeto usado: ${def[1]}. La casa toma nota.`, 'neutral');
+
+  if (key === 'defibrillator') {
+    GS.lives++;
+    restoreLife();
+    triggerFlash('white');
+    showItemEffect('DESFIBRILADOR ACTIVO');
+    showPowerScreen(def[2], 'DESFIBRILADOR', '+1 VIDA', 'VITAL FLUX RESTAURADO', '#00cfff');
+  } else if (key === 'jumper' || key === 'emp') {
+    GS.skipDealerTurn = true;
+    GS.dealerMalfunction = true;
+    triggerScreenShake(0.55);
+    showDealerSpeech(dealerLine('jumper'));
+    showItemEffect(key === 'emp' ? 'EMP ARMADO' : 'CORTACIRCUITOS ARMADO');
+    showPowerScreen(def[2], def[1], 'TURNO BLOQUEADO', 'EL CRUPIER PIERDE SU SIGUIENTE MANO', '#00cfff');
+  } else if (key === 'mirror') {
+    GS.knownNext = GS.chambers[GS.currentChamber];
+    updateChamberUI();
+    highlightCurrentChamber(GS.knownNext);
+    showDealerSpeech(dealerLine('mirror'));
+    const live = GS.knownNext === 'live';
+    showItemEffect(live ? 'ESPEJO: BALA REAL' : 'ESPEJO: FOGUEO');
+    showPowerScreen(live ? '☠' : '💨', 'SIGUIENTE BALA', live ? 'BALA REAL' : 'FOGUEO', live ? 'DISPARAR DUELE' : 'BALA FALSA', live ? '#ff0033' : '#00cfff');
+    setTimeout(() => { GS.knownNext = null; updateChamberUI(); updateCylinderColors(); }, 2400);
+  } else if (key === 'adrenaline') {
+    GS.dealerMalfunction = true;
+    GS.nextDamageMultiplier = Math.max(GS.nextDamageMultiplier, 2);
+    triggerFlash('white');
+    showItemEffect('ADRENALINA: PULSO FIRME');
+    showPowerScreen(def[2], 'ADRENALINA', 'DAÑO x2', 'TU PROXIMO TIRO REAL AL CRUPIER PEGA MAS', '#ffe600');
+  } else if (key === 'scanner') {
+    const chance = estimateLiveChance();
+    const approx = chance > 0.6 ? 'ALTA' : chance > 0.3 ? 'MEDIA' : 'BAJA';
+    showItemEffect(`RIESGO APROX: ${approx}`);
+    showPowerScreen(def[2], 'ESCANER', `RIESGO ${approx}`, `${Math.round(chance * 100)}% REAL APROX`, '#00cfff');
+  } else if (key === 'bloodContract') {
+    applyPlayerDamage(1);
+    triggerFlash('red');
+    if (Math.random() < 0.5) {
+      setSkulls(getSkulls() + 2);
+      showItemEffect('+2 CALAVERAS');
+      showPowerScreen(def[2], 'CONTRATO', '+2 CALAVERAS', '-1 VIDA', '#ff006e');
+    } else {
+      GS.nextDamageMultiplier = Math.max(GS.nextDamageMultiplier, 2);
+      showItemEffect('PROXIMO DAÑO x2');
+      showPowerScreen(def[2], 'CONTRATO', 'DAÑO x2', '-1 VIDA', '#ff006e');
+    }
+  } else if (key === 'cursedCards') {
+    const effect = randomFrom(['malfunction', 'ghost', 'skull', 'harm']);
+    let main = 'ERROR';
+    let sub = 'LA CARTA MIENTE';
+    if (effect === 'malfunction') { GS.dealerMalfunction = true; main = 'CRUPIER FALLA'; sub = 'SU SIGUIENTE DECISION SE ROMPE'; }
+    if (effect === 'ghost') { GS.nextDamageMultiplier = Math.max(GS.nextDamageMultiplier, 2); main = 'DAÑO x2'; sub = 'CARGA MALDITA LISTA'; }
+    if (effect === 'skull') { setSkulls(getSkulls() + 1); main = '+1 CALAVERA'; sub = 'LA CASA PAGA POCO'; }
+    if (effect === 'harm') { applyPlayerDamage(1); main = '-1 VIDA'; sub = 'LA CARTA MUERDE'; triggerFlash('red'); }
+    showItemEffect(`NAIPES: ${main}`);
+    showPowerScreen(def[2], 'NAIPES MALDITOS', main, sub, '#ffe600');
+  } else if (key === 'ghostCharge') {
+    GS.nextDamageMultiplier = Math.max(GS.nextDamageMultiplier, 2);
+    triggerScreenShake(0.65);
+    showItemEffect('CARGA FANTASMA x2');
+    showPowerScreen(def[2], 'CARGA FANTASMA', 'DAÑO x2', 'PROXIMO TIRO REAL AL CRUPIER', '#d9fbff');
+  } else if (key === 'cigarette') {
+    cameraShake.x *= 0.4;
+    const trueHint = Math.random() < 0.62;
+    const shell = trueHint ? getCurrentShell() : (getCurrentShell() === 'live' ? 'blank' : 'live');
+    showItemEffect(shell === 'live' ? 'HUMO: PELIGRO' : 'HUMO: VACIO');
+    showPowerScreen(def[2], 'HUMO', shell === 'live' ? 'PELIGRO' : 'VACIO', trueHint ? 'PISTA CONFIABLE' : 'EL HUMO PUEDE MENTIR', shell === 'live' ? '#ff0033' : '#00cfff');
+  }
+  updateStats();
+}
+
+async function playerAction(type) {
+  if (GS.busy || !GS.playerTurn || GS.paused || GS.roundTransitioning) return;
+  GS.busy = true;
+  if (type === 'item') {
+    await useItem();
+    GS.busy = false;
+    return;
+  }
+  const shell = getCurrentShell();
+  const isLive = shell === 'live';
+  const turnPass = type === 'self' ? isLive : true;
+  shotgunAnim.recoil = isLive ? 1.15 : 0.45;
+  if (isLive) {
+    GS.stats.liveShots++;
+    triggerFlash('white');
+    triggerScreenShake(type === 'dealer' ? 2.2 : 2);
+    spawnSmoke(-0.55 * 1.6, 1.2, 0.4);
+    spawnBrass(0.05 * 1.6, 1.1, 0.45);
+    await sleep(140);
+    if (type === 'self') {
+      applyPlayerDamage(1);
+      spawnNeonBlood(0, 1.4, 1.8, 0xff0033);
+      triggerFlash('red');
+      showDealerSpeech(randomFrom(DEALER_LINES_LOSE));
+      narrate('Disparo real contra ti. La bomba aplaude.', 'danger');
+      if (GS.lives <= 0) { await sleep(500); gameOver(); GS.busy = false; return; }
+    } else {
+      const damage = GS.nextDamageMultiplier;
+      applyDealerDamage(damage);
+      GS.nextDamageMultiplier = 1;
+      spawnNeonBlood(0, 1.8, -1.0, 0xff00ff);
+      if (damage > 1) {
+        showMessage('DAÑO x2', 'CARGA DESCARGADA', '#ffe600');
+        showPowerScreen('💥', 'IMPACTO CRITICO', `-${damage} CORE`, 'EL PODER SI PEGÓ', '#ffe600');
+      }
+      showDealerSpeech(randomFrom(DEALER_LINES_WIN));
+      narrate('El crupier pierde voltaje. Sigue apostando.', 'win');
+      if (GS.dealerHP <= 0) { await handleDealerDefeat(); GS.busy = false; return; }
+    }
+  } else {
+    GS.stats.blanks++;
+    triggerFlash('white');
+    triggerScreenShake(0.35);
+    spawnSmoke(-0.55 * 1.6, 1.2, 0.4, 0x334455);
+    showDealerSpeech(randomFrom(DEALER_LINES_BLANK));
+    narrate('Fogueo confirmado. El corazon sigue latiendo.', 'neutral');
+    await sleep(650);
+    showMessage('FOGUEO', type === 'self' ? 'TU TURNO CONTINUA' : 'EL CRUPIER SE RIE', '#ff6600');
+  }
+  advanceChamber();
+  if (GS.lives > 0 && GS.dealerHP > 0 && !GS.roundTransitioning) {
+    if (turnPass) {
+      await sleep(500);
+      if (GS.skipDealerTurn) {
+        GS.skipDealerTurn = false;
+        showMessage('CRUPIER BLOQUEADO', 'EL TURNO SE QUEMA', '#00cfff');
+        narrate('El crupier recalcula tu muerte. Sus manos no responden.', 'glitch');
+      } else {
+        GS.playerTurn = false;
+        updateTurnUI();
+        await dealerTurn();
+      }
+      GS.playerTurn = true;
+      updateTurnUI();
+    } else {
+      showMessage('TU TURNO CONTINUA', 'FOGUEO PROPIO', '#00cfff');
+    }
+  }
+  GS.busy = false;
+}
+
+async function dealerTurn() {
+  let keepTurn = true;
+  while (keepTurn && GS.lives > 0 && GS.dealerHP > 0 && !GS.roundTransitioning) {
+    await sleep(850);
+    const shell = getCurrentShell();
+    const isLive = shell === 'live';
+    const target = decideDealerTarget();
+    shotgunAnim.recoil = isLive ? 0.95 : 0.35;
+    if (target === 'player' && GS.lives <= 1) showDealerSpeech(dealerLine('winning'));
+    if (isLive) {
+      GS.stats.liveShots++;
+      triggerFlash('white');
+      triggerScreenShake(1.6);
+      spawnSmoke(-0.55 * 1.6, 1.2, 0.4);
+      await sleep(180);
+      if (target === 'player') {
+        applyPlayerDamage(1);
+        spawnNeonBlood(0, 1.4, 1.8, 0xff0033);
+        triggerFlash('red');
+        showDealerSpeech('JAJA. PREDECIBLE, CHIP.');
+        narrate('El crupier acierta. La casa registra dolor.', 'danger');
+        keepTurn = false;
+        if (GS.lives <= 0) { await sleep(500); gameOver(); return; }
+      } else {
+        applyDealerDamage(1);
+        spawnNeonBlood(0, 1.9, -1.0, 0xff00ff);
+        showDealerSpeech(dealerLine('mistake'));
+        narrate('El crupier se equivoca. El azar sonrie con dientes rotos.', 'glitch');
+        keepTurn = false;
+        if (GS.dealerHP <= 0) { await handleDealerDefeat(); return; }
+      }
+    } else {
+      GS.stats.blanks++;
+      triggerFlash('white');
+      triggerScreenShake(0.25);
+      await sleep(520);
+      if (target === 'self') {
+        keepTurn = true;
+        showDealerSpeech('FOGUEO. MI TURNO CONTINUA.');
+      } else {
+        keepTurn = false;
+        showDealerSpeech('CLICK. TU TURNO, DEUDOR.');
+      }
+      narrate('Fogueo confirmado. Nadie muere, nadie perdona.', 'neutral');
+    }
+    advanceChamber();
+    if (!keepTurn || GS.roundTransitioning) break;
+  }
+}
+
+// =============================================
+// GAME FLOW
+// =============================================
+
+function startGame() {
+  if (GS.started) return;
+  if (!GS.paid) {
+    if (!consumeSkull(ECONOMY.paidKey)) {
+      showMessage('SIN CALAVERAS', 'LA CASA NO JUEGA GRATIS.', '#ff0033');
+      const hint = document.getElementById('intro-hint');
+      if (hint) hint.textContent = '[ VUELVE AL INDEX Y ABRE LA CAJA DE DEUDA ]';
+      return;
+    }
+    GS.paid = true;
+  }
+
+  const intro = document.getElementById('intro-screen');
+  intro.classList.add('hidden');
+  setTimeout(() => intro.style.display = 'none', 1000);
+
+  GS.started = true;
+  GS.busy = false;
+  GS.roundTransitioning = false;
+  loadChambers();
+  updateDealerHPUI();
+  updateObjUI();
+  updateRoundUI();
+  updateTurnUI();
+  narrate('La casa detecta miedo en tu pulso.', 'neutral');
+
+  updateTimerUI();
+  if (GS.timerInterval) clearInterval(GS.timerInterval);
+  GS.timerInterval = null;
+
+  showDealerSpeech('BIENVENIDO DE NUEVO, CHIP...');
+}
+
+function gameOver() {
+  clearInterval(GS.timerInterval);
+  GS.stats.losses++;
+  GS.streak = 0;
+  updateStats();
+  narrate('Game over. La casa cierra tu expediente.', 'danger');
+
+  // Tunnel effect
+  const tunnel = document.getElementById('tunnel');
+  tunnel.classList.add('show');
+
+  // Voice line (simulated with text)
+  setTimeout(() => {
+    document.getElementById('gameover-screen').classList.add('show');
+  }, 2000);
+
+  // Disable controls
+  GS.busy = true;
+}
+
+function restartProtocol() {
+  if (getSkulls() <= 0) {
+    const chip = document.getElementById('gameover-chip');
+    chip.textContent = '// SIN CALAVERAS: REGRESA AL INDEX Y PAGA LA DEUDA //';
+    chip.style.color = '#ff0033';
+    chip.style.textShadow = '0 0 10px #ff0033';
+    return;
+  }
+  window.location.reload();
+}
+
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// =============================================
+// UTILS
+// =============================================
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function randomFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+</script>
+<audio id="bgm" src="/song/sonido.mp3" loop></audio>
+<script>
+  (function() {
+    const audio = document.getElementById('bgm');
+    audio.loop = true;
+    audio.volume = 0.4;
+    // Iniciar música al hacer clic en "SENTARSE A LA MESA"
+    const startBtn = document.getElementById('start-btn');
+    if (startBtn) {
+      startBtn.addEventListener('click', () => {
+        audio.play().catch(e => console.log("error", e));
+      });
+    }
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEARTBREAKER'S BREECH</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=VT323&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#ff0033;
+  --blue:#00cfff;
+  --pink:#ff006e;
+  --yellow:#ffe600;
+  --bg:#050308;
+  --panel:#0a070d;
+  --line:#2e1a2a;
+}
+body{
+  min-height:100vh;
+  overflow:auto;
+  background:#000;
+  color:#e8f8ff;
+  font-family:'Share Tech Mono',monospace;
+  cursor:crosshair;
+  user-select:none;
+}
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(circle at 20% 80%, #00cfff18, transparent 25%),
+    radial-gradient(circle at 80% 20%, #ff00331c, transparent 28%),
+    linear-gradient(180deg, #050308 0%, #080008 48%, #020203 100%);
+  z-index:-4;
+}
+body::after{
+  content:'';
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,0,0,.12) 2px 4px),
+    radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.86) 100%);
+  z-index:20;
+}
+.noise{
+  position:fixed;inset:0;opacity:.04;pointer-events:none;z-index:19;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.smoke{position:fixed;inset:0;overflow:hidden;z-index:-1;filter:blur(1px)}
+.smoke span{
+  position:absolute;
+  width:28vmax;height:28vmax;border-radius:50%;
+  background:radial-gradient(circle,#b8eaff18,transparent 62%);
+  animation:smoke 18s linear infinite;
+  left:var(--x);bottom:-30vmax;animation-delay:var(--d);
+}
+@keyframes smoke{
+  0%{transform:translateY(0) scale(.7);opacity:0}
+  15%{opacity:.5}
+  100%{transform:translateY(-130vh) translateX(12vw) scale(1.4);opacity:0}
+}
+.club{
+  position:fixed;inset:auto 0 0 0;height:44vh;z-index:-2;
+  background:
+    linear-gradient(90deg, transparent 0 8%, #ff003318 8% 9%, transparent 9% 28%, #00cfff18 28% 29%, transparent 29% 70%, #ff006e18 70% 71%, transparent 71%),
+    linear-gradient(0deg,#050308 0%,transparent 70%);
+}
+.pachinko{
+  position:absolute;bottom:18vh;width:82px;height:170px;border:2px solid #251622;background:linear-gradient(135deg,#1a0520,#050308);
+  box-shadow:inset 0 0 18px #000,0 0 18px #ff006e22;
+}
+.pachinko::before{content:'';position:absolute;inset:18px 14px 58px;border:1px solid #00cfff33;background:radial-gradient(circle,#ff006e55 1px,transparent 3px);background-size:16px 16px}
+.pachinko::after{content:'';position:absolute;left:20px;right:20px;bottom:18px;height:22px;background:#ff003322;box-shadow:0 0 12px #ff003355}
+.p1{left:7vw;transform:rotate(-3deg)}.p2{right:9vw;transform:rotate(2deg)}.p3{right:22vw;bottom:12vh;opacity:.45;transform:scale(.8)}
+.floor{
+  position:fixed;left:0;right:0;bottom:0;height:28vh;z-index:-3;
+  background:
+    radial-gradient(ellipse at 35% 60%,#00cfff26,transparent 28%),
+    radial-gradient(ellipse at 65% 65%,#ff003326,transparent 26%),
+    linear-gradient(180deg,#050308,#020203);
+  transform:perspective(600px) rotateX(58deg);
+  transform-origin:bottom;
+}
+.gate{
+  position:fixed;inset:0;display:grid;place-items:center;z-index:30;
+  background:#000;transition:opacity 900ms ease,transform 900ms ease;
+}
+.gate.open{opacity:0;pointer-events:none;transform:scale(1.25)}
+.gate-title{
+  font-family:'Orbitron',monospace;font-size:clamp(38px,7vw,92px);font-weight:900;line-height:.95;text-align:center;
+  color:var(--pink);letter-spacing:5px;text-shadow:0 0 18px #ff006e,0 0 48px #ff006e88;
+  animation:flicker 3s infinite;
+}
+.gate-sub{margin-top:18px;text-align:center;color:#ff006e99;font-family:'VT323';font-size:26px;letter-spacing:7px}
+.gate-btn,.mode-btn,.box-btn{
+  font-family:'Orbitron',monospace;font-weight:900;letter-spacing:4px;text-transform:uppercase;
+  border:2px solid var(--pink);background:transparent;color:var(--pink);cursor:pointer;
+  clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);
+  transition:.2s;position:relative;overflow:hidden;
+}
+.gate-btn{display:block;margin:44px auto 0;padding:18px 54px;animation:pulse 1.6s infinite}
+.gate-btn:hover,.mode-btn:hover,.box-btn:hover{color:#fff;background:#ff006e22;box-shadow:0 0 28px #ff006e88}
+@keyframes flicker{0%,88%,91%,100%{opacity:1}89%{opacity:.2}90%{opacity:.8}96%{opacity:.35}}
+@keyframes pulse{0%,100%{box-shadow:0 0 9px #ff006e55}50%{box-shadow:0 0 28px #ff006eaa}}
+.app{height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:24px 30px;gap:20px;opacity:0;transform:scale(.96);transition:900ms ease}
+.app.ready{opacity:1;transform:scale(1)}
+header{display:flex;align-items:center;justify-content:space-between;gap:24px;position:relative;z-index:3}
+.brand{font-family:'Orbitron';font-size:clamp(25px,4vw,54px);font-weight:900;color:var(--pink);letter-spacing:4px;text-shadow:0 0 18px #ff006e}
+.ledger{display:flex;align-items:center;gap:14px;border:1px solid #00cfff55;background:#02070bcc;padding:10px 16px;box-shadow:0 0 20px #00cfff22}
+.skull{width:42px;height:48px;position:relative;transform-style:preserve-3d;animation:skullSpin 3.2s ease-in-out infinite}
+.skull::before{content:'';position:absolute;inset:4px 6px 12px;border-radius:48% 48% 42% 42%;background:radial-gradient(circle at 35% 42%,#050308 0 13%,transparent 14%),radial-gradient(circle at 65% 42%,#050308 0 13%,transparent 14%),linear-gradient(135deg,#f8fbff,#8692aa 50%,#252b3d);box-shadow:inset -7px -9px 13px #050308aa,0 0 16px #00cfffaa}
+.skull::after{content:'';position:absolute;left:12px;right:12px;bottom:4px;height:14px;border-radius:2px 2px 6px 6px;background:repeating-linear-gradient(90deg,#e8f1ff 0 4px,#394258 4px 6px);box-shadow:inset 0 -6px 8px #05030899}
+@keyframes skullSpin{0%,100%{transform:rotateY(-20deg) translateY(0)}50%{transform:rotateY(24deg) translateY(-3px)}}
+.ledger strong{font-family:'Orbitron';font-size:26px;color:#fff;text-shadow:0 0 12px #00cfff}
+main{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:center;position:relative;z-index:2}
+.question{padding-left:3vw}
+.question h1{font-family:'Orbitron';font-size:clamp(36px,6vw,84px);line-height:.95;color:#fff;text-shadow:0 0 12px #fff,0 0 34px #ff0033;letter-spacing:3px}
+.question p{max-width:620px;margin-top:24px;color:#8d7d8b;line-height:1.8;font-size:14px}
+.modes{display:grid;gap:16px}
+.mode-card{border:1px solid var(--line);background:linear-gradient(135deg,#08050add,#140611cc);padding:22px;box-shadow:inset 0 0 24px #000,0 0 22px #ff00331d;min-height:174px;position:relative;overflow:hidden}
+.mode-card::before{content:'';position:absolute;inset:auto 16px 16px;height:3px;background:linear-gradient(90deg,var(--red),var(--blue),var(--pink));box-shadow:0 0 14px currentColor}
+.mode-card h2{font-family:'Orbitron';font-size:25px;color:var(--blue);text-shadow:0 0 14px #00cfff;letter-spacing:3px}
+.mode-card:nth-child(2) h2{color:var(--red);text-shadow:0 0 14px #ff0033}
+.mode-card p{margin:13px 0 20px;color:#8a8792;line-height:1.55;font-size:13px}
+.mode-btn{padding:13px 22px;border-color:var(--blue);color:var(--blue)}
+.mode-card:nth-child(2) .mode-btn{border-color:var(--red);color:var(--red)}
+.mode-btn:disabled{opacity:.35;cursor:not-allowed;filter:grayscale(1)}
+.debt-box-panel{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;border-top:1px solid #251622;padding-top:18px;position:relative;z-index:3}
+.curse-box{width:124px;height:98px;position:relative;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-9deg);cursor:pointer;transition:.16s}
+.curse-box.hit{animation:boxHit .22s ease}
+.curse-box.open{animation:boxOpen .9s ease forwards}
+.curse-box .lid,.curse-box .body{position:absolute;left:0;right:0;border:2px solid #423645;background:linear-gradient(135deg,#1f1f25,#070609 55%,#24101c);box-shadow:inset 0 0 18px #000,0 0 18px #ff006e44}
+.curse-box .lid{top:0;height:30px;transform-origin:top;z-index:2}
+.curse-box .body{top:28px;height:70px}
+.curse-box .seal{position:absolute;width:28px;height:28px;border-radius:50%;background:#ff0033;left:48px;top:40px;box-shadow:0 0 20px #ff0033}
+.curse-box .crack{position:absolute;left:30px;top:12px;width:2px;height:74px;background:#00cfff;box-shadow:0 0 12px #00cfff;transform:rotate(17deg);opacity:.15}
+@keyframes boxHit{0%,100%{transform:rotateX(58deg) rotateZ(-9deg)}45%{transform:rotateX(58deg) rotateZ(-14deg) translateY(4px)}}
+@keyframes boxOpen{0%{transform:rotateX(58deg) rotateZ(-9deg)}100%{transform:rotateX(58deg) rotateZ(-9deg) translateY(-8px)}}
+.curse-box.open .lid{transform:rotateX(-70deg);box-shadow:0 0 32px #00cfff88}
+.box-copy h3{font-family:'Orbitron';font-size:16px;letter-spacing:3px;color:var(--yellow);text-shadow:0 0 10px #ffe600}
+.box-copy p{margin:8px 0 12px;color:#8f8190;font-size:13px;line-height:1.5}
+.box-btn{padding:11px 18px;border-color:var(--yellow);color:var(--yellow);font-size:11px}
+.progress{height:8px;max-width:360px;border:1px solid #332031;background:#040305;margin-top:10px;overflow:hidden}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--yellow));box-shadow:0 0 12px var(--red);transition:.2s}
+.message{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:40;pointer-events:none;opacity:0;text-align:center;transition:.25s}
+.message.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.message strong{display:block;font-family:'Orbitron';font-size:clamp(26px,5vw,58px);color:var(--red);text-shadow:0 0 28px #ff0033;letter-spacing:4px}
+.message span{display:block;margin-top:8px;font-family:'VT323';font-size:27px;color:var(--pink);letter-spacing:3px}
+footer{font-family:'VT323';font-size:20px;color:#4d404e;letter-spacing:3px;position:relative;z-index:3}
+@media(max-width:900px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh}
+  header,main,.debt-box-panel{grid-template-columns:1fr;display:grid}
+  main{grid-template-columns:1fr}
+  .question{padding-left:0}
+}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="smoke">
+  <span style="--x:6%;--d:0s"></span><span style="--x:30%;--d:-5s"></span><span style="--x:58%;--d:-10s"></span><span style="--x:82%;--d:-2s"></span>
+</div>
+<div class="club"><div class="pachinko p1"></div><div class="pachinko p2"></div><div class="pachinko p3"></div></div>
+<div class="floor"></div>
+
+<section class="gate" id="gate">
+  <div>
+    <div class="gate-title">HEARTBREAKER'S<br>BREECH</div>
+    <div class="gate-sub">UNDERGROUND CLUB / 1987</div>
+    <button class="gate-btn" id="enterBtn">¿QUIERES JUGAR?</button>
+  </div>
+</section>
+
+<div class="app" id="app">
+  <header>
+    <div class="brand">HEARTBREAKER'S BREECH</div>
+    <div class="ledger"><span class="skull"></span><strong id="skullCount">x03</strong></div>
+  </header>
+
+  <main>
+    <section class="question">
+      <h1>¿QUIERES<br>JUGAR?</h1>
+      <p>La mesa ya esta caliente. Cada partida cuesta una calavera. Si no pagas, la casa apaga las luces y te deja respirando humo hasta que la deuda vuelva a sangrar.</p>
+    </section>
+
+    <section class="modes">
+      <article class="mode-card">
+        <h2>MODO ESCOPETA</h2>
+        <p>Street Cleaner: tambor de seis recamaras, fogueos azules, balas rojas y el crupier biomecanico riendose al otro lado de la mesa.</p>
+        <button class="mode-btn" data-mode="shotgun">PAGAR 1 CALAVERA</button>
+      </article>
+      <article class="mode-card">
+        <h2>MODO REVOLVER</h2>
+        <p>Carga manualmente el tambor. Tu sabes cuantas balas reales hay; el crupier solo escucha el giro y apuesta con la garganta.</p>
+        <button class="mode-btn" data-mode="revolver">PAGAR 1 CALAVERA</button>
+      </article>
+      <article class="mode-card">
+        <h2>MODO PÓKER</h2>
+        <p>Apuesta balas y dedos en una partida de póker letal. El que pierde recibe un disparo.</p>
+        <button class="mode-btn" data-mode="poker">PAGAR 1 CALAVERA</button>
+      </article>
+      <article class="mode-card">
+        <h2>MODO DEDOS</h2>
+        <p>Piedra, papel o tijera con revólver. Cada ronda el perdedor pierde un dedo.</p>
+        <button class="mode-btn" data-mode="fingers">PAGAR 1 CALAVERA</button>
+      </article>
+    </section>
+  </main>
+
+  <section class="debt-box-panel">
+    <div class="curse-box" id="curseBox" aria-label="Caja de deuda">
+      <div class="lid"></div><div class="body"></div><div class="seal"></div><div class="crack"></div>
+    </div>
+    <div class="box-copy">
+      <h3>CAJA DE DEUDA</h3>
+      <p id="boxText">Golpea la caja 10 veces. Si se abre, escupe una calavera. Luego se enfria durante 60 segundos.</p>
+      <button class="box-btn" id="boxBtn">GOLPEAR CAJA</button>
+      <div class="progress"><span id="boxProgress"></span></div>
+    </div>
+  </section>
+
+  <footer id="recoveryText">LA CASA CUENTA TUS HUESOS.</footer>
+</div>
+
+<div class="message" id="message"><strong></strong><span></span></div>
+
+<script>
+const STORE = {
+  skulls:'hb_skulls',
+  boxClicks:'hb_box_clicks',
+  boxReadyAt:'hb_box_ready_at',
+  recoveryReadyAt:'hb_recovery_ready_at'
+};
+const INITIAL_SKULLS = 3;
+const BOX_REQUIRED = 10;
+const COOLDOWN = 60000;
+let audioCtx;
+
+function bootEconomy(){
+  if(localStorage.getItem(STORE.skulls) === null) localStorage.setItem(STORE.skulls, String(INITIAL_SKULLS));
+  if(localStorage.getItem(STORE.boxClicks) === null) localStorage.setItem(STORE.boxClicks, '0');
+  tick();
+  setInterval(tick, 1000);
+}
+function skulls(){return Math.max(0, parseInt(localStorage.getItem(STORE.skulls) || '0', 10))}
+function setSkulls(value){localStorage.setItem(STORE.skulls, String(Math.max(0,value)));renderEconomy()}
+function boxClicks(){return Math.max(0, parseInt(localStorage.getItem(STORE.boxClicks) || '0', 10))}
+function readyAt(key){return Math.max(0, parseInt(localStorage.getItem(key) || '0', 10))}
+function setReadyAt(key,value){localStorage.setItem(key, String(value))}
+function renderEconomy(){
+  document.getElementById('skullCount').textContent = 'x' + String(skulls()).padStart(2,'0');
+  const progress = Math.min(BOX_REQUIRED, boxClicks()) / BOX_REQUIRED * 100;
+  document.getElementById('boxProgress').style.width = progress + '%';
+  document.querySelectorAll('.mode-btn').forEach(btn => btn.disabled = skulls() <= 0);
+}
+function tick(){
+  const now = Date.now();
+  const boxUntil = readyAt(STORE.boxReadyAt);
+  const recoveryUntil = readyAt(STORE.recoveryReadyAt);
+  const boxBtn = document.getElementById('boxBtn');
+  const boxText = document.getElementById('boxText');
+  if(boxUntil > now){
+    const sec = Math.ceil((boxUntil - now)/1000);
+    boxBtn.disabled = true;
+    boxBtn.textContent = 'ENFRIANDO ' + sec + 'S';
+    boxText.textContent = 'La cerradura esta al rojo. Espera antes de volver a cobrarle a la caja.';
+  }else{
+    boxBtn.disabled = false;
+    boxBtn.textContent = 'GOLPEAR CAJA';
+    boxText.textContent = 'Golpes: ' + boxClicks() + '/10. Cada impacto abre otra grieta en la deuda.';
+  }
+  if(skulls() <= 0){
+    if(!recoveryUntil){
+      const target = now + COOLDOWN;
+      setReadyAt(STORE.recoveryReadyAt, target);
+      document.getElementById('recoveryText').textContent = 'SIN CALAVERAS: recuperacion automatica en ' + Math.ceil((target-now)/1000) + 's';
+    }else if(recoveryUntil <= now){
+      setSkulls(1);
+      setReadyAt(STORE.recoveryReadyAt, 0);
+      showMessage('CALAVERA GRATIS', 'LA CASA TE QUIERE VIVO PARA COBRARTE');
+    }else{
+      document.getElementById('recoveryText').textContent = 'SIN CALAVERAS: recuperacion automatica en ' + Math.ceil((recoveryUntil-now)/1000) + 's';
+    }
+  }else{
+    setReadyAt(STORE.recoveryReadyAt, 0);
+    document.getElementById('recoveryText').textContent = 'LA CASA CUENTA TUS HUESOS.';
+  }
+  renderEconomy();
+}
+function hitBox(){
+  if(readyAt(STORE.boxReadyAt) > Date.now()) return;
+  tone(90, .07, 'square');
+  const box = document.getElementById('curseBox');
+  box.classList.remove('hit');
+  void box.offsetWidth;
+  box.classList.add('hit');
+  const next = boxClicks() + 1;
+  localStorage.setItem(STORE.boxClicks, String(next));
+  if(next >= BOX_REQUIRED){
+    localStorage.setItem(STORE.boxClicks, '0');
+    setReadyAt(STORE.boxReadyAt, Date.now() + COOLDOWN);
+    box.classList.add('open');
+    setTimeout(()=>box.classList.remove('open'), 1100);
+    setSkulls(skulls()+1);
+    tone(420, .18, 'sawtooth');
+    showMessage('LA CAJA SE ABRE', '+1 CALAVERA');
+  }
+  renderEconomy();
+}
+function launch(mode){
+  if(skulls() <= 0){
+    showMessage('NO TIENES CALAVERAS', 'LA CASA NO JUEGA GRATIS.');
+    return;
+  }
+  setSkulls(skulls()-1);
+  tone(140, .08, 'square');
+
+  // Guardar pago según el modo
+  if(mode === 'shotgun'){
+    sessionStorage.setItem('hb_paid_shotgun','1');
+    location.href = 'view/juego.html';
+  } else if(mode === 'revolver'){
+    sessionStorage.setItem('hb_paid_revolver','1');
+    location.href = 'view/revolver.html';
+  } else if(mode === 'poker'){
+    sessionStorage.setItem('hb_paid_poker','1');
+    location.href = 'view/poker.html';
+  } else if(mode === 'fingers'){
+    sessionStorage.setItem('hb_paid_fingers','1');
+    location.href = 'view/dedos.html';
+  }
+}
+function tone(freq, dur, type='sine'){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+function showMessage(main, sub){
+  const msg = document.getElementById('message');
+  msg.querySelector('strong').textContent = main;
+  msg.querySelector('span').textContent = sub;
+  msg.classList.add('show');
+  setTimeout(()=>msg.classList.remove('show'), 1800);
+}
+document.getElementById('enterBtn').addEventListener('click', ()=>{
+  tone(120,.09,'square');
+  document.getElementById('gate').classList.add('open');
+  document.getElementById('app').classList.add('ready');
+});
+document.querySelectorAll('.mode-btn').forEach(btn=>btn.addEventListener('click',()=>launch(btn.dataset.mode)));
+document.getElementById('curseBox').addEventListener('click', hitBox);
+document.getElementById('boxBtn').addEventListener('click', hitBox);
+bootEconomy();
+</script>
+<audio id="bgm" src="song/sonido.mp3" loop></audio>
+<script>
+  (function() {
+    const audio = document.getElementById('bgm');
+    audio.loop = true; // se repite automáticamente
+    audio.volume = 0.5; // ajusta volumen si quieres
+    // Se iniciará cuando el usuario haga clic en "¿QUIERES JUGAR?"
+    const enterBtn = document.getElementById('enterBtn');
+    if (enterBtn) {
+      enterBtn.addEventListener('click', () => {
+        audio.play().catch(e => console.log("Autoplay bloqueado, pero el usuario ya hizo clic"));
+      });
+    }
+  })();
+</script>
+</body>
+</html>

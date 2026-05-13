@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Roulette: Cyberpunk Casino v3</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --neon-pink: #ff00ff;
+            --neon-blue: #00ffff;
+            --neon-red: #ff3333;
+            --neon-orange: #ffaa00;
+            --neon-green: #33ff33;
+            --neon-yellow: #ffee00;
+            --bg-dark: #050010;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: 'Share Tech Mono', monospace;
+            color: white;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* CRT & VHS Overlay */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .vhs-glitch {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(255, 0, 50, 0.02);
+            pointer-events: none;
+            z-index: 11;
+            animation: glitch-anim 3s infinite linear alternate-reverse;
+        }
+        @keyframes glitch-anim {
+            0% { clip-path: inset(10% 0 80% 0); transform: translate(-2px, 1px); }
+            20% { clip-path: inset(80% 0 10% 0); transform: translate(2px, -1px); }
+            40% { clip-path: inset(40% 0 50% 0); transform: translate(-2px, 2px); }
+            60% { clip-path: inset(20% 0 60% 0); transform: translate(2px, -2px); }
+            80% { clip-path: inset(60% 0 20% 0); transform: translate(-1px, 1px); }
+            100% { clip-path: inset(10% 0 70% 0); transform: translate(1px, -1px); }
+        }
+
+        /* UI Layer */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* HUD */
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .life-bar-container {
+            width: 300px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid var(--neon-blue);
+            height: 20px;
+            position: relative;
+            transform: skewX(-20deg);
+        }
+        .life-bar {
+            height: 100%;
+            background: var(--neon-blue);
+            width: 100%;
+            transition: width 0.5s ease, background-color 0.3s;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+        .life-bar.low { background: var(--neon-red); box-shadow: 0 0 15px var(--neon-red); }
+        
+        .player-name { font-family: 'Orbitron'; font-weight: 900; font-size: 1.2rem; margin-bottom: 5px; }
+        .ai-stats { text-align: right; }
+        .ai-stats .life-bar-container { border-color: var(--neon-pink); float: right; }
+        .ai-stats .life-bar { background: var(--neon-pink); box-shadow: 0 0 15px var(--neon-pink); }
+        .ai-stats .life-bar.low { background: var(--neon-red); box-shadow: 0 0 15px var(--neon-red); }
+
+        /* Center Messages */
+        #center-message {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: auto;
+            width: 100%;
+            z-index: 25;
+        }
+        .neon-text {
+            font-family: 'Orbitron';
+            font-size: 3rem;
+            color: #fff;
+            text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px var(--neon-pink), 0 0 30px var(--neon-pink), 0 0 40px var(--neon-pink);
+            margin: 0;
+            animation: pulse 1.5s infinite;
+        }
+        .sub-text {
+            font-size: 1rem;
+            color: #aaa;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.8; } }
+
+        /* Controls Bottom */
+        .controls {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            pointer-events: auto;
+            align-items: flex-end;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            background: rgba(0,0,0,0.6);
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 30px;
+            font-family: 'Orbitron';
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%);
+            min-width: 180px;
+            text-align: center;
+        }
+        .btn:hover:not(:disabled) {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 20px var(--neon-blue);
+            transform: scale(1.05);
+        }
+        .btn:disabled {
+            border-color: #555;
+            color: #333;
+            background: rgba(0,0,0,0.8);
+            cursor: not-allowed;
+        }
+
+        /* Specific Button Styles */
+        .btn-self { border-color: var(--neon-red); color: var(--neon-red); }
+        .btn-self:hover:not(:disabled) { background: var(--neon-red); box-shadow: 0 0 20px var(--neon-red); }
+
+        .btn-attack { border-color: var(--neon-orange); color: var(--neon-orange); }
+        .btn-attack:hover:not(:disabled) { background: var(--neon-orange); box-shadow: 0 0 20px var(--neon-orange); }
+
+        .btn-special { 
+            border-color: var(--neon-green); 
+            color: var(--neon-green); 
+            width: 150px; 
+            height: 60px;
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            font-size: 0.8rem;
+            justify-content: center;
+        }
+        .btn-special small { font-size: 0.6rem; opacity: 0.8; }
+        .btn-special:hover:not(:disabled) { background: var(--neon-green); box-shadow: 0 0 20px var(--neon-green); }
+
+        /* Bullet Selector Modal */
+        #modal-bullets {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+        .hidden { display: none !important; }
+
+        .bullet-grid {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .bullet-choice {
+            width: 80px;
+            height: 80px;
+            border: 2px solid var(--neon-pink);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: 0.3s;
+            background: rgba(255, 0, 255, 0.1);
+            font-family: 'Orbitron';
+        }
+        .bullet-choice:hover {
+            background: var(--neon-pink);
+            color: black;
+            transform: scale(1.1);
+            box-shadow: 0 0 30px var(--neon-pink);
+        }
+
+        /* Logs */
+        #game-log {
+            position: absolute;
+            left: 20px;
+            bottom: 140px;
+            width: 300px;
+            height: 150px;
+            overflow-y: hidden;
+            font-size: 0.8rem;
+            color: #aaa;
+            display: flex;
+            flex-direction: column-reverse;
+            pointer-events: none;
+            text-shadow: 1px 1px 0 #000;
+        }
+        .log-entry { margin-top: 5px; }
+        .log-entry.important { color: var(--neon-pink); font-weight: bold; }
+        .log-entry.attack { color: var(--neon-orange); font-weight: bold; }
+        .log-entry.extra { color: var(--neon-green); font-style: italic; }
+
+        /* AI Dialogue */
+        #ai-dialogue {
+            position: absolute;
+            right: 20px;
+            bottom: 180px;
+            width: 300px;
+            min-height: 50px;
+            text-align: right;
+            color: var(--neon-pink);
+            font-size: 1.2rem;
+            text-shadow: 0 0 5px var(--neon-pink);
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        /* Hologram */
+        #hologram-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 2px solid var(--neon-green);
+            background: rgba(0, 255, 0, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 4rem;
+            color: var(--neon-green);
+            box-shadow: 0 0 30px var(--neon-green), inset 0 0 20px var(--neon-green);
+            z-index: 15;
+            display: none;
+        }
+
+        #chip-panel {
+            position: absolute;
+            bottom: 310px;
+            left: 20px;
+            width: 310px;
+            pointer-events: auto;
+            z-index: 24;
+        }
+        .chip-card {
+            border: 2px solid var(--neon-yellow);
+            background: rgba(10, 0, 16, 0.82);
+            color: var(--neon-yellow);
+            padding: 12px;
+            box-shadow: 0 0 16px rgba(255,238,0,.35), inset 0 0 18px rgba(255,238,0,.08);
+            clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+        }
+        .chip-card h3 {
+            font-family: 'Orbitron';
+            font-size: .95rem;
+            margin: 0 0 6px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .chip-card p {
+            margin: 0 0 10px;
+            color: #ddd;
+            font-size: .72rem;
+            line-height: 1.35;
+        }
+        .chip-card button {
+            width: 100%;
+            border: 1px solid var(--neon-yellow);
+            background: transparent;
+            color: var(--neon-yellow);
+            font-family: 'Orbitron';
+            padding: 8px;
+            cursor: pointer;
+        }
+        .chip-card button:hover:not(:disabled) {
+            background: var(--neon-yellow);
+            color: #080008;
+            box-shadow: 0 0 18px var(--neon-yellow);
+        }
+        .chip-card button:disabled { opacity: .35; cursor: not-allowed; }
+
+        #bet-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.88);
+            z-index: 55;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            backdrop-filter: blur(8px);
+        }
+        .bet-box {
+            width: min(680px, 92vw);
+            border: 2px solid var(--neon-orange);
+            background: linear-gradient(135deg, rgba(20,0,20,.95), rgba(0,20,24,.88));
+            padding: 28px;
+            text-align: center;
+            box-shadow: 0 0 32px rgba(255,170,0,.35), inset 0 0 30px rgba(0,0,0,.8);
+            clip-path: polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
+        }
+        .slot-machine {
+            height: 120px;
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin: 22px auto;
+        }
+        .slot-reel {
+            width: 92px;
+            height: 108px;
+            border: 2px solid var(--neon-pink);
+            background: #080008;
+            color: var(--neon-yellow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron';
+            font-size: 2.4rem;
+            box-shadow: inset 0 0 18px #000, 0 0 16px rgba(255,0,255,.35);
+        }
+        .slot-reel.spin { animation: reelSpin .18s linear infinite; }
+        @keyframes reelSpin {
+            0% { transform: rotateX(0deg); filter: hue-rotate(0deg); }
+            100% { transform: rotateX(360deg); filter: hue-rotate(180deg); }
+        }
+        .bet-actions { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+        .bet-actions .btn { min-width: 220px; font-size: .95rem; }
+    </style>
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+    </script>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+    <div class="vhs-glitch"></div>
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <div class="hud-top">
+            <div id="player-hud">
+                <div class="player-name">JUGADOR</div>
+                <div class="life-bar-container"><div id="player-life" class="life-bar"></div></div>
+            </div>
+            <div id="ai-hud" class="ai-stats">
+                <div class="player-name">SISTEMA OMEGA (IA)</div>
+                <div class="life-bar-container"><div id="ai-life" class="life-bar"></div></div>
+            </div>
+        </div>
+
+        <div id="ai-dialogue">...</div>
+
+        <div id="center-message">
+            <h1 id="main-title" class="neon-text" style="display:none;">TURNO IA</h1>
+        </div>
+
+        <div id="game-log"></div>
+        <div id="chip-panel">
+            <div class="chip-card">
+                <h3 id="chip-name">CHIP: SIN ASIGNAR</h3>
+                <p id="chip-desc">Cada ronda la casa entrega una ventaja sucia de un solo uso.</p>
+                <button id="btn-use-chip" disabled>USAR CHIP</button>
+            </div>
+        </div>
+
+        <div class="controls" id="main-controls">
+            <!-- Botones de Disparo -->
+            <button id="btn-shoot-self" class="btn btn-self">DISPARARSE</button>
+            <button id="btn-shoot-enemy" class="btn btn-attack">ATACAR (IA)</button>
+            
+            <!-- Botones Especiales -->
+            <div class="btn-group">
+                <button id="btn-mirror" class="btn btn-special">ESPEJO<br><small>(Ver)</small></button>
+                <button id="btn-beer" class="btn btn-special">CERVEZA<br><small>(Curar)</small></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-bullets">
+        <h2 class="neon-text" style="font-size: 2.5rem; margin-bottom: 10px;">NUEVA RONDA</h2>
+        <p style="color: #ccc; margin-bottom: 30px;">Cargar Balas (Aleatorio Puro)</p>
+        <div class="bullet-grid" id="bullet-options"></div>
+    </div>
+
+    <div id="hologram-display"></div>
+
+    <div id="bet-modal" class="hidden">
+        <div class="bet-box">
+            <h2 class="neon-text" style="font-size:2.2rem;">APUESTA ENTRE RONDAS</h2>
+            <p style="color:#ccc;margin-top:12px;">Arriesga 1 vida en la tragaperras oxidada. Puede duplicar balas, robar un poder o curarte. Tambien puede morderte.</p>
+            <div class="slot-machine">
+                <div class="slot-reel">?</div>
+                <div class="slot-reel">?</div>
+                <div class="slot-reel">?</div>
+            </div>
+            <div class="bet-actions">
+                <button id="btn-bet-spin" class="btn btn-attack">ARRIESGAR 1 VIDA</button>
+                <button id="btn-bet-skip" class="btn">NO APOSTAR</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        const CONFIG = {
+            maxLives: 3,
+            chamberCount: 6,
+            colors: { pink: 0xff00ff, blue: 0x00ffff, red: 0xff3333, orange: 0xffaa00, green: 0x33ff33, yellow: 0xffee00, dark: 0x050010 }
+        };
+
+        const state = {
+            lives: { player: 3, ai: 3 },
+            bullets: 0,
+            chambers: [], 
+            currentChamberIndex: 0,
+            shotsFiredInRound: 0,
+            turn: 'player', 
+            gamePhase: 'menu', 
+            roundCount: 1,
+            consecutiveTurns: 0, 
+            powers: { mirror: { player: 1, ai: 1 }, beer: { player: 1, ai: 1 } },
+            chip: null,
+            activeChip: null,
+            chipUsed: false,
+            status: { playerSpecialLocked: 0, aiSpecialLocked: 0, playerQuickShots: 0 },
+            memory: { playerMirror: 0, playerHealed: 0, playerSelfShots: 0, playerEnemyShots: 0 },
+            betOffered: false
+        };
+
+        const CHIPS = [
+            { id:'silver', name:'BALA DE PLATA', desc:'Tu proximo disparo ignora el espejo del crupier.' },
+            { id:'smoke', name:'BOMBA DE HUMO', desc:'El oponente no puede usar habilidades especiales en el siguiente turno.' },
+            { id:'quick', name:'RECARGA RAPIDA', desc:'Si disparas, conservas el turno una vez.' },
+            { id:'forensic', name:'ANALISIS FORENSE', desc:'Revela las 3 siguientes posiciones del tambor.' }
+        ];
+
+        class SoundSystem {
+            constructor() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.4;
+                this.masterGain.connect(this.ctx.destination);
+            }
+            playTone(freq, type, duration, vol = 1) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(); osc.stop(this.ctx.currentTime + duration);
+            }
+            playNoise(duration, vol = 1) {
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                noise.connect(gain); gain.connect(this.masterGain);
+                noise.start();
+            }
+            sfxGunshot() { this.playNoise(0.4, 1.2); this.playTone(80, 'sawtooth', 0.4, 1.0); }
+            sfxEmpty() { this.playTone(600, 'triangle', 0.05, 0.3); }
+            sfxPowerUp() {
+                this.playTone(200, 'sine', 0.3);
+                setTimeout(() => this.playTone(400, 'sine', 0.3), 100);
+            }
+            sfxCoin() {
+                this.playTone(800, 'sine', 0.1, 0.2);
+                setTimeout(() => this.playTone(1200, 'sine', 0.3, 0.2), 100);
+            }
+        }
+        const audio = new SoundSystem();
+
+        // --- 3D SETUP ---
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(CONFIG.colors.dark, 0.02);
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 100);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+        bloomPass.threshold = 0; bloomPass.strength = 2.5; bloomPass.radius = 0.5;
+        composer.addPass(bloomPass);
+
+        // Lights
+        scene.add(new THREE.AmbientLight(0x404040, 1.5));
+        const spot = new THREE.SpotLight(CONFIG.colors.blue, 25); spot.position.set(0, 10, 0); spot.angle = 0.8; spot.penumbra = 0.5; scene.add(spot);
+        scene.add(new THREE.PointLight(CONFIG.colors.pink, 2, 20));
+        scene.add(new THREE.PointLight(0xffffff, 1, 20));
+
+        // --- CASINO BACKGROUND DECORATION ---
+        function createCasinoDecor() {
+            const neonMat = new THREE.MeshStandardMaterial({ 
+                color: 0x111111, 
+                roughness: 0.1, 
+                metalness: 0.9,
+                emissive: 0x000000,
+            });
+            
+            // 1. Slot Reels (Rotating Cylinders)
+            const reelGeo = new THREE.CylinderGeometry(1, 1, 20, 16);
+            const reelMat1 = new THREE.MeshBasicMaterial({ color: CONFIG.colors.yellow });
+            const reelMat2 = new THREE.MeshBasicMaterial({ color: CONFIG.colors.pink });
+            const reelMat3 = new THREE.MeshBasicMaterial({ color: CONFIG.colors.orange });
+
+            const reel1 = new THREE.Mesh(reelGeo, reelMat1); reel1.position.set(-10, 5, -20); scene.add(reel1);
+            const reel2 = new THREE.Mesh(reelGeo, reelMat2); reel2.position.set(10, 5, -20); scene.add(reel2);
+            const reel3 = new THREE.Mesh(reelGeo, reelMat3); reel3.position.set(0, 10, -25); scene.add(reel3);
+            
+            // Store for animation
+            state.decor = { reels: [reel1, reel2, reel3] };
+
+            // 2. Floating Dice
+            const diceGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+            const diceMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.yellow, emissive: 0x555500, emissiveIntensity: 0.5 });
+            
+            for(let i=0; i<20; i++) {
+                const dice = new THREE.Mesh(diceGeo, diceMat);
+                dice.position.set(
+                    (Math.random() - 0.5) * 40,
+                    (Math.random() - 0.5) * 20,
+                    -15 - Math.random() * 20
+                );
+                dice.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0);
+                scene.add(dice);
+                // Add to state to animate later if desired
+            }
+
+            // 3. Arcade Pillars (Vertical glowing bars)
+            const pillarGeo = new THREE.BoxGeometry(1, 15, 1);
+            const pillarMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0x440044, emissiveIntensity: 1 });
+            
+            for(let i=0; i<6; i++) {
+                const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+                const angle = (i / 6) * Math.PI * 2;
+                const radius = 18;
+                pillar.position.set(Math.cos(angle)*radius, 5, Math.sin(angle)*radius - 5);
+                scene.add(pillar);
+            }
+        }
+        createCasinoDecor();
+
+        // Table
+        const table = new THREE.Mesh(new THREE.BoxGeometry(8, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x222233, roughness: 0.1, metalness: 0.9, emissive: 0x111122, emissiveIntensity: 0.5 }));
+        table.position.y = -0.5; scene.add(table);
+        const grid = new THREE.GridHelper(50, 50, CONFIG.colors.pink, CONFIG.colors.blue);
+        grid.position.y = -0.76; grid.material.opacity = 0.2; grid.material.transparent = true; scene.add(grid);
+
+        // Gun Group
+        const gunGroup = new THREE.Group();
+        const metal = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, roughness: 0.2, metalness: 1.0 });
+        const darkMetal = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5, metalness: 0.8 });
+
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2, 16), metal); barrel.rotation.x = Math.PI/2; gunGroup.add(barrel);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 1), darkMetal); body.position.set(0, 0.2, 0); gunGroup.add(body);
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.3, 32), new THREE.MeshStandardMaterial({ color: 0x444444, roughness: 0.3, metalness: 0.9 }));
+        drum.rotation.x = Math.PI/2; drum.position.set(0, 0.2, 0.4); gunGroup.add(drum);
+        
+        for(let i=0; i<6; i++) {
+            const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 8), new THREE.MeshBasicMaterial({color: 0x000000}));
+            hole.rotation.x = Math.PI/2;
+            const ang = (i/6)*Math.PI*2;
+            hole.position.set(Math.cos(ang)*0.25, 0.2, 0.4 + Math.sin(ang)*0.25);
+            gunGroup.add(hole);
+        }
+        const guard = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 8, 16, Math.PI), metal); guard.rotation.z = Math.PI; guard.position.set(0, 0.1, 0.1); gunGroup.add(guard);
+        const trig = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.2, 0.05), metal); trig.position.set(0, 0.05, 0.1); trig.rotation.z = 0.2; gunGroup.add(trig);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.6, 0.2), darkMetal); handle.position.set(0, -0.4, -0.2); handle.rotation.x = -0.3; gunGroup.add(handle);
+        
+        gunGroup.position.y = 0.5; gunGroup.rotation.x = 0.5; gunGroup.rotation.z = 0.2; scene.add(gunGroup);
+
+        // AI Head
+        const aiGroup = new THREE.Group();
+        const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.1, metalness: 0.9, emissive: 0x440044 }));
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 0.5), new THREE.MeshBasicMaterial({color: CONFIG.colors.pink}));
+        visor.position.set(0, 0.1, 0.6); aiGroup.add(head); aiGroup.add(visor);
+        aiGroup.position.set(3, 2, -2); scene.add(aiGroup);
+
+        // Coin
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 32), new THREE.MeshStandardMaterial({ color: 0xFFD700, metalness: 1, roughness: 0.2, emissive: 0x443300, emissiveIntensity: 0.5 }));
+        coin.rotation.x = Math.PI/2; coin.visible = false; scene.add(coin);
+
+        // FX
+        const partsGeo = new THREE.BufferGeometry();
+        const pCount = 200; const pPos = new Float32Array(pCount*3);
+        for(let i=0; i<pCount*3; i++) pPos[i] = (Math.random()-0.5)*5;
+        partsGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const particles = new THREE.Points(partsGeo, new THREE.PointsMaterial({ size: 0.05, color: CONFIG.colors.pink, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending }));
+        particles.visible = false; scene.add(particles);
+
+        let cameraTarget = new THREE.Vector3(0, 3, 6);
+        let lookAt = new THREE.Vector3(0, 0, 0);
+        let shake = 0;
+
+        // --- UI & LOGIC (FIXED ORDER) ---
+        const ui = {
+            title: document.getElementById('main-title'),
+            btnSelf: document.getElementById('btn-shoot-self'),
+            btnEnemy: document.getElementById('btn-shoot-enemy'),
+            btnMirror: document.getElementById('btn-mirror'),
+            btnBeer: document.getElementById('btn-beer'),
+            pLife: document.getElementById('player-life'),
+            aiLife: document.getElementById('ai-life'),
+            log: document.getElementById('game-log'),
+            dial: document.getElementById('ai-dialogue'),
+            holo: document.getElementById('hologram-display'),
+            modal: document.getElementById('modal-bullets'),
+            grid: document.getElementById('bullet-options'),
+            controls: document.getElementById('main-controls'),
+            chipName: document.getElementById('chip-name'),
+            chipDesc: document.getElementById('chip-desc'),
+            btnChip: document.getElementById('btn-use-chip'),
+            betModal: document.getElementById('bet-modal'),
+            betSpin: document.getElementById('btn-bet-spin'),
+            betSkip: document.getElementById('btn-bet-skip'),
+            slotReels: Array.from(document.querySelectorAll('.slot-reel'))
+        };
+
+        // Helper functions defined FIRST to prevent ReferenceError
+        function log(msg, type='') {
+            const d = document.createElement('div'); d.className = 'log-entry '+type; d.innerText = `> ${msg}`;
+            ui.log.prepend(d); if(ui.log.children.length>6) ui.log.lastChild.remove();
+        }
+
+        function updateLives() {
+            ui.pLife.style.width = `${(state.lives.player/3)*100}%`;
+            ui.aiLife.style.width = `${(state.lives.ai/3)*100}%`;
+            ui.pLife.classList.toggle('low', state.lives.player<=1);
+            ui.aiLife.classList.toggle('low', state.lives.ai<=1);
+        }
+
+        function aiSpeak(text) {
+            ui.dial.innerText = text;
+            ui.dial.style.opacity = 1;
+            setTimeout(() => ui.dial.style.opacity = 0, 3000);
+        }
+
+        function pick(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function aiMode() {
+            if(state.lives.ai <= 1 && state.lives.player >= 3) return 'suicida';
+            if(state.lives.ai > state.lives.player) return 'agresivo';
+            return 'frio';
+        }
+
+        function aiTaunt(context='idle') {
+            const mode = aiMode();
+            const starts = {
+                agresivo: ['Me aburro', 'La ventaja huele a ozono', 'Estas perdiendo presion'],
+                suicida: ['Si caigo, caes conmigo', 'El miedo tambien dispara', 'Protocolo desesperacion activo'],
+                frio: ['Calculo la deuda', 'La mesa respira', 'Otra vuelta del tambor']
+            };
+            const ends = ['¿eso es todo?', 'chip barato.', 'no parpadees.', 'la casa recuerda.'];
+            let memory = '';
+            if(state.memory.playerMirror > 0 && Math.random() < .45) memory = ' Vi tu espejo.';
+            if(state.memory.playerHealed > 0 && Math.random() < .45) memory = ' Te curaste; lo anote.';
+            if(context === 'blank') memory += ' Click... que decepcion.';
+            if(context === 'hit') memory += ' Buen ruido.';
+            aiSpeak(`${pick(starts[mode])}... ${pick(ends)}${memory}`);
+        }
+
+        function grantRandomChip() {
+            state.chip = pick(CHIPS);
+            state.activeChip = null;
+            state.chipUsed = false;
+            updateChipUI();
+            log(`Chip otorgado: ${state.chip.name}.`, 'extra');
+        }
+
+        function updateChipUI() {
+            if(!state.chip) {
+                ui.chipName.innerText = 'CHIP: SIN ASIGNAR';
+                ui.chipDesc.innerText = 'Cada ronda la casa entrega una ventaja sucia de un solo uso.';
+                ui.btnChip.disabled = true;
+                ui.btnChip.innerText = 'USAR CHIP';
+                return;
+            }
+            ui.chipName.innerText = `CHIP: ${state.chip.name}`;
+            ui.chipDesc.innerText = state.chip.desc;
+            ui.btnChip.disabled = state.chipUsed || state.turn !== 'player' || state.gamePhase !== 'play';
+            ui.btnChip.innerText = state.chipUsed ? 'CHIP QUEMADO' : 'USAR CHIP';
+        }
+
+        function useChip() {
+            if(!state.chip || state.chipUsed || state.turn !== 'player' || state.gamePhase !== 'play') return;
+            state.chipUsed = true;
+            state.activeChip = state.chip.id;
+            audio.sfxPowerUp();
+            if(state.chip.id === 'silver') {
+                log('Bala de plata armada: ignora espejo IA.', 'important');
+            } else if(state.chip.id === 'smoke') {
+                state.status.aiSpecialLocked = 1;
+                log('Bomba de humo: la IA pierde habilidades el siguiente turno.', 'important');
+            } else if(state.chip.id === 'quick') {
+                state.status.playerQuickShots = 1;
+                log('Recarga rapida: conservaras el turno tras disparar.', 'important');
+            } else if(state.chip.id === 'forensic') {
+                const scan = [];
+                for(let i=0; i<3; i++) {
+                    scan.push(state.chambers[(state.currentChamberIndex + i) % state.chambers.length] ? 'BALA' : 'VACIA');
+                }
+                ui.holo.style.display = 'flex';
+                ui.holo.style.fontSize = '1.2rem';
+                ui.holo.innerText = scan.join('\n');
+                setTimeout(()=>{ ui.holo.style.display='none'; ui.holo.style.fontSize='4rem'; }, 2800);
+                log(`Forense: ${scan.join(' / ')}.`, 'important');
+            }
+            updateChipUI();
+        }
+
+        // Game Logic Functions
+        function setupBulletSelection() {
+            state.shotsFiredInRound = 0;
+            state.powers.mirror.player = 1; state.powers.mirror.ai = 1;
+            state.powers.beer.player = 1; state.powers.beer.ai = 1;
+            state.status.playerSpecialLocked = Math.max(0, state.status.playerSpecialLocked - 1);
+            state.status.aiSpecialLocked = Math.max(0, state.status.aiSpecialLocked - 1);
+            state.status.playerQuickShots = 0;
+            state.betOffered = false;
+            grantRandomChip();
+            ui.controls.style.opacity = 1;
+            ui.modal.classList.remove('hidden');
+            ui.grid.innerHTML = '';
+            for(let i=1; i<=5; i++) {
+                const b = document.createElement('div'); b.className='bullet-choice'; b.innerText=i;
+                b.onclick = () => startGameWithBullets(i);
+                ui.grid.appendChild(b);
+            }
+        }
+
+        function startGameWithBullets(n) {
+            state.bullets = n;
+            ui.modal.classList.add('hidden');
+            log(`--- RONDA ${state.roundCount} ---`, 'important');
+            
+            state.chambers = Array(6).fill(false);
+            for(let i=0; i<n; i++) state.chambers[i] = true;
+            // Fisher-Yates Shuffle
+            for(let i=state.chambers.length-1; i>0; i--) {
+                const j = Math.floor(Math.random()*(i+1));
+                [state.chambers[i], state.chambers[j]] = [state.chambers[j], state.chambers[i]];
+            }
+            // Random start index
+            state.currentChamberIndex = Math.floor(Math.random() * 6);
+
+            log(`Cargadas ${n} balas. Tambor girado aleatoriamente.`);
+            coinToss();
+        }
+
+        function coinToss() {
+            state.gamePhase = 'coin'; state.consecutiveTurns = 0;
+            coin.visible = true; coin.position.set(0,2,2); audio.sfxCoin();
+            let s = 0.5; const intv = setInterval(()=>{ coin.rotation.x+=s; coin.position.y=2+Math.sin(coin.rotation.x)*0.5; },16);
+            setTimeout(()=>{
+                clearInterval(intv); coin.visible = false;
+                state.turn = Math.random()>0.5?'player':'ai';
+                ui.title.innerText = state.turn==='player'?"TU TURNO":"TURNO IA";
+                ui.title.style.color = state.turn==='player'?'var(--neon-blue)':'var(--neon-pink)';
+                ui.title.style.display = 'block';
+                setTimeout(()=>{ ui.title.style.display='none'; state.gamePhase='play'; startTurn(); }, 2000);
+            }, 3000);
+        }
+
+        function startTurn() {
+            if(state.lives.player<=0 || state.lives.ai<=0) return;
+            state.consecutiveTurns = 0; 
+            if(state.turn==='player') {
+                ui.title.innerText = "TU TURNO"; ui.title.style.color = 'var(--neon-blue)';
+                ui.title.style.display = 'block'; setTimeout(()=>ui.title.style.display='none', 1000);
+                enableControls(true);
+                moveCam(0, 3.5, 4, 0, 0.5, 0);
+            } else {
+                ui.title.innerText = "IA PENSANDO..."; ui.title.style.color = 'var(--neon-pink)';
+                ui.title.style.display = 'block'; setTimeout(()=>ui.title.style.display='none', 1000);
+                enableControls(false);
+                moveCam(-2, 2.5, 3, aiGroup.position);
+                setTimeout(aiDecision, state.consecutiveTurns > 0 ? 1000 : 2000);
+            }
+        }
+
+        function enableControls(en) {
+            ui.btnSelf.disabled = !en;
+            ui.btnEnemy.disabled = !en;
+            ui.btnMirror.disabled = !en || state.powers.mirror.player<=0 || state.status.playerSpecialLocked > 0;
+            ui.btnBeer.disabled = !en || state.powers.beer.player<=0 || state.lives.player>=3 || state.status.playerSpecialLocked > 0;
+            ui.btnMirror.innerHTML = state.powers.mirror.player>0 ? "ESPEJO<br><small>(Listo)</small>" : "ESPEJO<br><small>(X)</small>";
+            updateChipUI();
+        }
+
+        function shoot(target) {
+            state.gamePhase = 'anim';
+            const isPlayer = state.turn === 'player';
+            const isBullet = state.chambers[state.currentChamberIndex];
+            const targetIsSelf = target === 'self';
+            if(isPlayer && targetIsSelf) state.memory.playerSelfShots++;
+            if(isPlayer && !targetIsSelf) state.memory.playerEnemyShots++;
+
+            if(targetIsSelf) moveCam(0, 1, 2.5, 0, 0.5, 0); 
+            else moveCam(0, 1, 2.5, isPlayer ? aiGroup.position : 0, isPlayer ? 2.5 : 0.5, 0); 
+
+            setTimeout(()=>{
+                gunGroup.position.z += 0.3; setTimeout(()=>gunGroup.position.z-=0.3, 50);
+
+                state.shotsFiredInRound++;
+                
+                if(isBullet) {
+                    audio.sfxGunshot(); shake = 0.6;
+                    particles.position.copy(gunGroup.position);
+                    particles.position.x -= 1; particles.visible = true;
+                    
+                    if(targetIsSelf) {
+                        if(isPlayer) { state.lives.player--; log("¡BAM! Te disparaste.", 'important'); }
+                        else { state.lives.ai--; log("¡BAM! La IA se disparó.", 'important'); }
+                    } else {
+                        if(isPlayer) { state.lives.ai--; log("¡IMPACTO! Dañaste a la IA.", 'attack'); aiSpeak("¡Sistemas dañados!"); }
+                        else { state.lives.player--; log("¡IMPACTO! La IA te disparó.", 'attack'); aiSpeak("Objetivo neutralizado."); }
+                    }
+                    updateLives();
+                    setTimeout(endTurnAction, 1000);
+                  } else {
+                      audio.sfxEmpty();
+                      // Mensaje según el caso
+                      if (targetIsSelf) {
+                          if (isPlayer) log("Click. Fallo al dispararte. ¡TURNO EXTRA!", 'extra');
+                          else { log("Click. La IA falló al dispararse. ¡TURNO EXTRA!", 'extra'); aiSpeak("Qué suerte..."); }
+                      } else {
+                          if (isPlayer) { log("Click. Fallo al atacar. ¡TURNO EXTRA!", 'extra'); aiSpeak("Casi..."); }
+                          else { log("Click. La IA falló. ¡TURNO EXTRA!", 'extra'); aiSpeak("Recalibrando..."); }
+                      }
+                      
+                      drum.rotation.x += Math.PI/3;
+                      state.currentChamberIndex = (state.currentChamberIndex+1)%6;
+
+                      setTimeout(() => {
+                          particles.visible = false;
+                          if(state.shotsFiredInRound>=6) endRound();
+                          else {
+                              state.consecutiveTurns++;
+                              startTurn(); 
+                          }
+                      }, 1000);
+                      return;
+                    }
+                
+                
+                drum.rotation.x += Math.PI/3;
+                state.currentChamberIndex = (state.currentChamberIndex+1)%6;
+                setTimeout(()=>particles.visible=false, 1000);
+            }, 600);
+        }
+
+        function endTurnAction() {
+            checkWin();
+            if(state.gamePhase==='gameover') return;
+            if(state.shotsFiredInRound>=6) { endRound(); return; }
+            state.turn = state.turn==='player'?'ai':'player';
+            startTurn();
+        }
+
+        function endRound() {
+            state.gamePhase = 'anim'; state.roundCount++;
+            ui.title.innerText="RONDA TERMINADA"; ui.title.style.display='block'; ui.title.style.color='white';
+            log("Tambor vacío. Recargando...");
+            setTimeout(()=>{ ui.title.style.display='none'; setupBulletSelection(); }, 3000);
+        }
+
+        function checkWin() {
+            if(state.lives.player<=0) {
+                state.gamePhase='gameover'; ui.title.innerText="MUERTO"; ui.title.style.color='red';
+                ui.title.style.display='block'; ui.controls.style.opacity=0;
+            } else if(state.lives.ai<=0) {
+                state.gamePhase='gameover'; ui.title.innerText="VICTORIA"; ui.title.style.color='var(--neon-green)';
+                ui.title.style.display='block'; ui.controls.style.opacity=0;
+            }
+        }
+
+        function aiDecision() {
+            if(state.lives.ai<=1 && state.powers.beer.ai>0) {
+                state.powers.beer.ai=0; state.lives.ai++; updateLives();
+                aiSpeak("Reparando daños..."); log("IA se curó.");
+                setTimeout(aiDecision, 1500); return;
+            }
+
+            const nextIsBullet = state.chambers[state.currentChamberIndex];
+            const useMirror = state.powers.mirror.ai>0 && Math.random()>0.6;
+
+            if(useMirror) {
+                state.powers.mirror.ai=0; audio.sfxPowerUp();
+                aiSpeak("Escaneando objetivo..."); ui.holo.style.display='flex'; ui.holo.innerText=nextIsBullet?"☠️":"✓";
+                setTimeout(()=>{
+                    ui.holo.style.display='none';
+                    if(nextIsBullet) aiSpeak("Confirmado. Eliminando.");
+                    else aiSpeak("Vacío. Turno asegurado.");
+                    setTimeout(()=>shoot('enemy'), 1000);
+                }, 1500);
+            } else {
+                const shootSelf = Math.random() > 0.8; 
+                if(shootSelf) {
+                    aiSpeak("Prueba de suerte...");
+                    shoot('self');
+                } else {
+                    aiSpeak("Apuntando al huésped...");
+                    shoot('enemy');
+                }
+            }
+        }
+
+        function useMirror() {
+            state.powers.mirror.player=0; audio.sfxPowerUp();
+            const b = state.chambers[state.currentChamberIndex];
+            ui.holo.style.display='flex'; ui.holo.innerText=b?"☠️":"✓";
+            ui.holo.style.color = b?'var(--neon-red)':'var(--neon-green)';
+            log(`Espejo: ${b?'BALA':'VACÍA'}.`, 'important');
+            enableControls(true);
+            setTimeout(()=>ui.holo.style.display='none', 2000);
+        }
+
+        function useBeer() {
+            state.powers.beer.player=0; state.lives.player++; updateLives(); audio.sfxPowerUp();
+            log("Cerveza: +1 Vida.", 'important'); enableControls(true);
+        }
+
+        function moveCam(x,y,z, lx,ly,lz) {
+            cameraTarget.set(x,y,z); lookAt.set(lx,ly,lz);
+        }
+
+        ui.btnSelf.onclick = () => shoot('self');
+        ui.btnEnemy.onclick = () => shoot('enemy');
+        ui.btnMirror.onclick = useMirror;
+        ui.btnBeer.onclick = useBeer;
+
+        window.addEventListener('resize', ()=>{
+            camera.aspect=window.innerWidth/window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth,window.innerHeight);
+            composer.setSize(window.innerWidth,window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+        function anim() {
+            requestAnimationFrame(anim);
+            const dt = clock.getDelta();
+            const t = clock.getElapsedTime();
+
+            camera.position.lerp(cameraTarget, 0.05);
+            camera.lookAt(lookAt);
+
+            if(shake>0) {
+                camera.position.x+=(Math.random()-0.5)*shake;
+                camera.position.y+=(Math.random()-0.5)*shake;
+                shake-=dt*10; if(shake<0) shake=0;
+            }
+
+            particles.rotation.y+=dt*0.5;
+            aiGroup.position.y = 2+Math.sin(t)*0.2;
+            aiGroup.lookAt(camera.position);
+            gunGroup.position.y = 0.5+Math.sin(t*2)*0.05;
+
+            // Animate Casino Decor
+            if(state.decor && state.decor.reels) {
+                state.decor.reels[0].rotation.y += dt * 0.5;
+                state.decor.reels[1].rotation.y -= dt * 0.3;
+                state.decor.reels[2].rotation.y += dt * 0.2;
+            }
+
+            composer.render();
+        }
+        setupBulletSelection(); updateLives(); anim();
+    </script>
+<audio id="bgm" src="/song/sonido.mp3" loop></audio>
+<script>
+  (function() {
+    const audio = document.getElementById('bgm');
+    audio.loop = true;
+    audio.volume = 0.5;
+
+    // Función para iniciar música al primer clic en cualquier botón del juego
+    function startMusicOnFirstClick() {
+      audio.play().then(() => {
+        // Eliminar listeners después de que comience la música
+        document.removeEventListener('click', startMusicOnFirstClick);
+        document.removeEventListener('touchstart', startMusicOnFirstClick);
+      }).catch(e => console.log("Error al reproducir música:", e));
+    }
+
+    // Escuchar cualquier clic o toque en toda la página
+    document.addEventListener('click', startMusicOnFirstClick);
+    document.addEventListener('touchstart', startMusicOnFirstClick);
+  })();
+</script>
+</body>
+</html>
